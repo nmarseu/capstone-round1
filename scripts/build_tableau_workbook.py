@@ -115,7 +115,7 @@ def worksheet_xml(name: str, chart: str, mark: str, orient: str, color: str) -> 
           <filter class='categorical' column='{f("chart")}'>
             <groupfilter function='member' level='[none:chart:nk]' member='{member}' user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate' />
           </filter>
-          <computed-sort column='{item}' direction='ASC' using='{f("sort_order", "sum", "qk")}' />
+          <sort class='computed' column='{item}' direction='ASC' using='{f("sort_order", "sum", "qk")}' />
           <slices>
             <column>{f("chart")}</column>
           </slices>
@@ -142,7 +142,6 @@ def worksheet_xml(name: str, chart: str, mark: str, orient: str, color: str) -> 
         <rows>{rows}</rows>
         <cols>{cols}</cols>
       </table>
-      <simple-id uuid='{{{str(uuid.uuid4()).upper()}}}' />
     </worksheet>"""
 
 
@@ -180,13 +179,11 @@ def dashboard_xml() -> str:
           {''.join(z)}
         </zone>
       </zones>
-      <simple-id uuid='{{{str(uuid.uuid4()).upper()}}}' />
     </dashboard>"""
 
 
 def workbook_xml() -> str:
     sheets = "".join(worksheet_xml(*s) for s in SHEETS)
-    windows = "".join(f"<window class='worksheet' name={quoteattr(s[0])} />" for s in SHEETS)
     return f"""<?xml version='1.0' encoding='utf-8' ?>
 <workbook original-version='18.1' source-build='2023.1.0 (20231.23.0310.1045)' source-platform='mac' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
   <document-format-change-manifest />
@@ -200,10 +197,6 @@ def workbook_xml() -> str:
   </worksheets>
   <dashboards>{dashboard_xml()}
   </dashboards>
-  <windows source-height='30'>
-    {windows}
-    <window class='dashboard' maximized='true' name='Fellwerk for Chleo' />
-  </windows>
 </workbook>
 """
 
