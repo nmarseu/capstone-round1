@@ -24,10 +24,39 @@ The test set is kept aside: it is **not** used to tune the prompt.
 ## Run it
 ```bash
 pip install -r requirements.txt
-cp .env.example .env   # add OPENAI_API_KEY and LANGSMITH_API_KEY
+cp .env.example .env   # add OPENAI_API_KEY and LANGSMITH_API_KEY (EU account: set LANGSMITH_ENDPOINT to the EU URL)
 python langsmith/run_langsmith_eval.py
 ```
-Then open smith.langchain.com → project `fellwerk-capstone` → each trace shows input, output, latency, tokens and cost. The experiment page shows the six scores across all 25 messages.
+Then open smith.langchain.com (or eu.smith.langchain.com for EU accounts) → project `fellwerk-capstone` → each trace shows input, output, latency, tokens and cost. The experiment page shows the six scores across all 25 messages.
 
-## Results
-See `results_summary.csv` and `screenshots/` after the run. The measured cost and time per message feed `cost_estimation/cost_analysis.md`.
+## Results (run on 30 Nov 2026, gpt-4o-mini, 25 messages)
+Full rows: [`results_summary.csv`](results_summary.csv). Experiment prefix `fellwerk-gpt-4o-mini`.
+
+| Check | Score | Messages checked |
+|---|---|---|
+| `category_correct` | **84%** | 25 |
+| `needs_human_correct` | **84%** | 25 |
+| `salon_correct` | **100%** | 10 (salon named) |
+| `no_price_invented` | **100%** | 25 |
+| `slots_real` | **96%** (1 invented slot) | 25 |
+| `slots_offered` | **50%** | 8 (slot requests) |
+| Time per message | **2.1 s** average, 2.0 s median, 3.0 s max | 25 |
+
+### It ran ≠ it's right: what went wrong
+| Message | What happened | Caught by a check? |
+|---|---|---|
+| Yorkies, Steglitz | Proposed **BER-ST 2026-12-01 16:30**, which is not in the calendar | ✅ `slots_real` |
+| Friedrichshain request | Draft said "no free slots", but BER-FH has Tue 09:00 and 16:30 | ❌ no check for "no slots" claims |
+| Cancel for Coco | Draft said the appointment "has been canceled", breaking the rule *never confirm* | ❌ no check for confirmation wording |
+| Charlottenburg, Hamburg puppy, Köln poodle | No slot offered although free slots exist | ✅ `slots_offered` |
+| Bernese (no confirmation email), Hamburg puppy, anxious dog, skin rash | Wrong category (e.g. complaint instead of other) | ✅ `category_correct` |
+| Bernese, Rauhaardackel, Schulz, Luna | Sent to a person although not needed (over-cautious) | ✅ `needs_human_correct` |
+
+Over-flagging is the safe kind of error (a person looks at it), but it costs front-desk time. Invented or hidden slots are the costly kind, because a customer gets a wrong answer.
+
+### Fixes for Round 2
+1. **Pre-filter slots in code**: send the model only the slots for the salon (and week) the customer asked about, instead of all 100. Fewer options = fewer invented ones and fewer "no slots" mistakes.
+2. **Two new rule checks**: (a) the draft must not say "booked / confirmed / canceled / gebucht / storniert"; (b) if the draft says "no free slots", the calendar must really have none at that salon.
+3. **Sharper category definitions** in the prompt (e.g. "missing confirmation" = other, health or behaviour question = breed_coat_question), then re-run the same 25 messages and compare experiments side by side in LangSmith.
+
+Pilot target (see `cost_estimation/timeline_estimate.md`): ≥ 85% correct category and **0 invented prices or slots** on 200 real messages. Today: 84% and 1 invented slot, so the prototype is close but not yet ready, and the checks found the problem before any customer did.
