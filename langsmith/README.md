@@ -41,6 +41,18 @@ Full rows: [`results_summary.csv`](results_summary.csv). Experiment prefix `fell
 | `slots_real` | **96%** (1 invented slot) | 25 |
 | `slots_offered` | **50%** | 8 (slot requests) |
 | Time per message | **2.1 s** average, 2.0 s median, 3.0 s max | 25 |
+| Tokens | 86,670 total (83,853 in, 2,817 out), ≈ 3,350 in + 113 out per message | 25 |
+| Cost | **$0.0083 for all 25 messages** ≈ $0.00033 (≈ €0.0003) per message | 25 |
+
+### Screenshots
+| File | Shows |
+|---|---|
+| [`01_experiment_inputs_outputs.jpg`](screenshots/01_experiment_inputs_outputs.jpg) | Experiment: each test message, the hand label and the AI's answer side by side |
+| [`02_experiment_scores_latency.jpg`](screenshots/02_experiment_scores_latency.jpg) | The six rule-based scores per message (red = failed, e.g. row 4: invented slot) and latency |
+| [`03_experiment_tokens_cost.jpg`](screenshots/03_experiment_tokens_cost.jpg) | Tokens and cost per message and in total ($0.0083 for 25) |
+| [`04_trace_input_latency_tokens.jpg`](screenshots/04_trace_input_latency_tokens.jpg) | One trace: input (WhatsApp, Kreuzberg Golden Retriever), 3.58 s, 3.52K tokens |
+| [`05_trace_output_slots_upsell.jpg`](screenshots/05_trace_output_slots_upsell.jpg) | Same trace, output: German draft, salon BER-KB, two real slots, de-shedding upsell |
+| [`06_llm_call_token_usage.jpg`](screenshots/06_llm_call_token_usage.jpg) | The gpt-4o-mini call inside the trace: 3,349 input + 171 output tokens |
 
 ### It ran ≠ it's right: what went wrong
 | Message | What happened | Caught by a check? |

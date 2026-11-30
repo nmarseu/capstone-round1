@@ -20,10 +20,10 @@ Freelancer rate: **€95/h** median IT freelancer 2026 ([freelancermap](https://
 | Item | Value | Label |
 |---|---|---|
 | Model | OpenAI **gpt-4o-mini**: $0.15 / 1M input, $0.60 / 1M output tokens | source: [OpenAI pricing](https://openai.com/api/pricing/) |
-| M2 tokens per message | ≈ 3,000 in (rules + price list + ~100 free slots) + 250 out | estimate; exact tokens per call are in the LangSmith traces |
+| M2 tokens per message | ≈ 3,350 in (rules + price list + ~100 free slots) + ≈ 113 out | **measured**, LangSmith (86,670 tokens for 25 messages) |
 | M2 time per message | **2.1 s** average (2.0 s median, 3.0 s max) over 25 test messages | **measured**, LangSmith run 30 Nov 2026 ([results](../langsmith/README.md#results-run-on-30-nov-2026-gpt-4o-mini-25-messages)) |
-| M2 cost per message | ≈ $0.0006 ≈ **€0.00055** | calculated |
-| M2 per year | 34,500 written messages × 2 turns ≈ **€40** | calculated |
+| M2 cost per message | $0.0083 ÷ 25 ≈ $0.00033 ≈ **€0.0003** | **measured**, LangSmith |
+| M2 per year | 34,500 written messages × 2 turns × €0.0003 ≈ **€21** | calculated |
 | M1 messages (reminders, waitlist, win-back) | ≈ 75,000 short texts × ≈ €0.0002 ≈ **€15** | calculated |
 | M3 | forecast is a statistical model, no LLM | €0 |
 | **AI total** | **< €100 / year**, even ×10 with a bigger model < €1,000 | |
