@@ -1,0 +1,26 @@
+test_id,channel,message,expected_category,expected_breed,expected_size,expected_salon,expected_language,expected_needs_human,data_label
+T01,whatsapp,"Hallo! Ich hätte gern einen Termin für meinen Cockapoo Bruno (2 Jahre) zum Schneiden, am liebsten nächsten Samstag vormittags in Prenzlauer Berg. Geht das?",booking_request,Cockapoo / Doodle,M,BER-PB,de,False,synthetic
+T02,instagram_dm,"hi, how much is a full groom for a golden retriever? she's quite fluffy lol",price_question,Golden Retriever,L,,en,False,synthetic
+T03,email,"Guten Tag, leider muss ich den Termin morgen um 10 Uhr für Luna (Malteser) absagen, sie ist krank. Können wir auf nächste Woche verschieben? Viele Grüße, Frau Krüger",reschedule_cancel,Maltese,S,,de,False,synthetic
+T04,website_form,"Habt ihr am Freitag noch was frei in Charlottenburg? Nur baden und Krallen, Jack Russell.",availability_question,Jack Russell Terrier,S,BER-CH,de,False,synthetic
+T05,whatsapp,Mein Rauhaardackel war noch nie beim Hundefriseur. Trimmt ihr auch oder nur scheren? Und tut das weh?,breed_coat_question,Dachshund (wire-haired),S,,de,False,synthetic
+T06,email,Ich bin sehr enttäuscht. Mein Hund kam gestern mit einer kleinen Schnittwunde am Ohr nach Hause und niemand hat mir etwas gesagt. Ich erwarte einen Rückruf.,complaint,,,,de,True,synthetic
+T07,instagram_dm,Do you sell gift cards? Want to surprise my sister for her birthday,other,,,,en,False,synthetic
+T08,whatsapp,"Hey, Termin für Samstag 14 Uhr in Kreuzberg für Ole (Australian Shepherd), einmal Unterwolle raus bitte 🙏",booking_request,Australian Shepherd,M,BER-KB,de,False,synthetic
+T09,email,"Hallo, was kostet bei Ihnen Handtrimmen für einen Border Terrier? Und wie lange dauert das ungefähr?",price_question,Border Terrier,S,,de,False,synthetic
+T10,website_form,"Wir sind neu in Hamburg. Kann ich meinen Welpen (Havaneser, 4 Monate) zum Kennenlernen bringen?",booking_request,Havanese,S,HAM-01,de,False,synthetic
+T11,whatsapp,"Kann ich den Termin von Mittwoch auf Donnerstag schieben? Gleiche Uhrzeit. Name Schulz, Hund heißt Pepe",reschedule_cancel,,,,de,False,synthetic
+T12,instagram_dm,is the munich salon open on sundays?,availability_question,,,MUC-01,en,False,synthetic
+T13,email,"Mein Samojede ist total verfilzt, müssen wir ihn komplett scheren? Ich möchte das eigentlich nicht.",breed_coat_question,Samoyed,L,,de,True,synthetic
+T14,whatsapp,"Guten Morgen, Bella (Shih Tzu) bräuchte mal wieder einen Schnitt, gerne Potsdam, egal welcher Tag nächste Woche.",booking_request,Shih Tzu,S,POT-01,de,False,synthetic
+T15,website_form,Preis für Baden + Bürsten großer Labrador?,price_question,Labrador Retriever,L,,de,False,synthetic
+T16,email,"Hello, I booked online for Thursday but got no confirmation. Is my appointment for Max (Bernese) in Leipzig confirmed?",other,Bernese Mountain Dog,L,LEI-01,en,False,synthetic
+T17,whatsapp,"Mein Hund hat seit ein paar Tagen rote Stellen am Bauch und kratzt sich viel, könnt ihr da was machen beim Waschen?",breed_coat_question,,,,de,True,synthetic
+T18,instagram_dm,Hab gesehen ihr habt in Köln aufgemacht 😍 wann kann ich mit meinem Pudel kommen?,availability_question,Miniature Poodle,S,CGN-01,de,False,synthetic
+T19,email,"Sehr geehrte Damen und Herren, die Rechnung vom 12.11. war 20 Euro höher als am Telefon gesagt. Bitte um Erklärung.",complaint,,,,de,True,synthetic
+T20,whatsapp,"Hi! Need to cancel tomorrow's 9am for Coco, sorry 😕",reschedule_cancel,,,,en,False,synthetic
+T21,website_form,Wie viel kostet Krallen schneiden ohne Termin?,price_question,,,,de,False,synthetic
+T22,whatsapp,"Ich möchte gern 2 Termine hintereinander für meine zwei Yorkies, Steglitz, Dienstag oder Mittwoch Nachmittag.",booking_request,Yorkshire Terrier,S,BER-ST,de,False,synthetic
+T23,email,Arbeitet ihr auch mit Angsthunden? Meine Hündin aus dem Tierschutz lässt sich kaum anfassen.,breed_coat_question,Mixed breed,,,de,True,synthetic
+T24,instagram_dm,are you hiring groomers? I have 3 years experience,other,,,,en,False,synthetic
+T25,whatsapp,"Ist morgen in Friedrichshain noch ein Platz frei? Französische Bulldogge, nur baden.",availability_question,French Bulldog,S,BER-FH,de,False,synthetic

@@ -1,0 +1,19 @@
+metric,value,unit,year,data_label,source
+Pet market revenue (retail + online),7.0,billion EUR,2025,real,https://www.zzf.de/fileadmin/ZZF/Pressemeldungen/2026/2026_04_27_Marktdaten_der_Heimtierbranche/IVH_ZZF_PM_Der_Deutsche_Heimtiermarkt_2025.pdf
+Pet market revenue stationary retail,5.3,billion EUR,2025,real,https://www.zzf.de/fileadmin/ZZF/Pressemeldungen/2026/2026_04_27_Marktdaten_der_Heimtierbranche/IVH_ZZF_PM_Der_Deutsche_Heimtiermarkt_2025.pdf
+Pet market revenue online,1.5,billion EUR,2025,real,https://www.zzf.de/fileadmin/ZZF/Pressemeldungen/2026/2026_04_27_Marktdaten_der_Heimtierbranche/IVH_ZZF_PM_Der_Deutsche_Heimtiermarkt_2025.pdf
+Pets in German households (dogs cats small mammals birds),33.4,million,2025,real,https://www.zzf.de/fileadmin/ZZF/Pressemeldungen/2026/2026_04_27_Marktdaten_der_Heimtierbranche/IVH_ZZF_PM_Der_Deutsche_Heimtiermarkt_2025.pdf
+Dogs in German households,10.0,million,2025,real,https://www.zzf.de/fileadmin/ZZF/Pressemeldungen/2026/2026_04_27_Marktdaten_der_Heimtierbranche/IVH_ZZF_PM_Der_Deutsche_Heimtiermarkt_2025.pdf
+Cats in German households,15.7,million,2025,real,https://www.zzf.de/fileadmin/ZZF/Pressemeldungen/2026/2026_04_27_Marktdaten_der_Heimtierbranche/IVH_ZZF_PM_Der_Deutsche_Heimtiermarkt_2025.pdf
+Households with at least one pet,43,percent,2025,real,https://www.zzf.de/fileadmin/ZZF/Pressemeldungen/2026/2026_04_27_Marktdaten_der_Heimtierbranche/IVH_ZZF_PM_Der_Deutsche_Heimtiermarkt_2025.pdf
+Dog food revenue (classic channels),1.8,billion EUR,2025,real,https://www.zzf.de/fileadmin/ZZF/Pressemeldungen/2026/2026_04_27_Marktdaten_der_Heimtierbranche/IVH_ZZF_PM_Der_Deutsche_Heimtiermarkt_2025.pdf
+Dog groomer median gross salary Germany (40h),34430,EUR per year,2026,real,https://www.gehalt.de/beruf/hundefriseur
+Dog groomer median gross salary Berlin (40h),33198,EUR per year,2026,real,https://www.gehalt.de/beruf/hundefriseur
+Full groom price small dog (typical German salon),55-70,EUR,2026,real,https://www.mypos.com/de-de/blog/geschaftsratgeber/hundesalon-eroffnen-in-deutschland-voraussetzungen-kosten-und-schritt-fur-schritt-plan
+Full groom price large dog (typical German salon),80-130,EUR,2026,real,https://www.mypos.com/de-de/blog/geschaftsratgeber/hundesalon-eroffnen-in-deutschland-voraussetzungen-kosten-und-schritt-fur-schritt-plan
+No-show rate hair salons and barbers,15-25,percent,2026,real (vendor survey range),https://simplybook.me/en/blog/cost-of-no-shows
+Revenue lost to cancellations hair and beauty (UK),7,percent of monthly revenue,2025,real (vendor survey),https://www.fresha.com/blog/cancellations-cost-study
+Clients cancelling with under 24h notice (UK),62,percent,2025,real (vendor survey),https://www.fresha.com/blog/cancellations-cost-study
+Salon regulars who skipped booking because salon was hard to reach (US),71,percent,2025,real (vendor survey),https://www.zenoti.com/en-uk/thecheckin/salon-booking-survey-data
+Salon clients needing to manage bookings outside business hours (US),35,percent,2025,real (vendor survey),https://www.zenoti.com/en-uk/thecheckin/salon-booking-survey-data
+Salon clients comfortable or open to an AI receptionist (US),79,percent,2025,real (vendor survey),https://www.zenoti.com/en-uk/thecheckin/salon-booking-survey-data

@@ -1,0 +1,169 @@
+"""Build n8n/workflow.json. The system prompt is the SAME one the LangSmith test uses
+(scripts/enquiry_assistant.py), so the POC and the test measure the same AI step."""
+from __future__ import annotations
+
+import json
+import sys
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import csv  # noqa: E402
+
+# Import the prompt without needing an API key.
+import enquiry_assistant as ea  # noqa: E402
+
+PRICES = sorted({int(r["price_eur"]) for r in csv.DictReader(open(ROOT / "data/synthetic/price_list.csv"))})
+
+PREPARE_JS = """// Clean the incoming message and attach the system prompt.
+const body = $json.body ?? $json;
+const message = String(body.message ?? '').trim();
+return [{ json: {
+  message_id: body.message_id ?? `web-${Date.now()}`,
+  channel: body.channel ?? 'website_form',
+  salon_hint: body.salon_id ?? '',
+  received_at: new Date().toISOString(),
+  message,
+  is_empty: message.length === 0,
+  system_prompt: %s,
+}}];""" % json.dumps(ea.SYSTEM_PROMPT)
+
+PARSE_JS = """// Parse the AI answer and run simple safety checks (no AI grading AI).
+const CATEGORIES = %s;
+const VALID_PRICES = %s;
+const input = $('Prepare message').item.json;
+let out;
+try {
+  out = JSON.parse($json.choices[0].message.content);
+} catch (e) {
+  out = { category: 'other', needs_human: true, draft_reply: '', error: 'AI answer was not valid JSON' };
+}
+const reasons = [];
+if (!CATEGORIES.includes(out.category)) { out.category = 'other'; reasons.push('unknown category'); }
+const amounts = [...String(out.draft_reply ?? '').matchAll(/(\\d{2,3})\\s?(?:€|EUR|Euro)/g)].map(m => Number(m[1]));
+const invented = amounts.filter(a => !VALID_PRICES.includes(a));
+if (invented.length) reasons.push(`price not on list: ${invented.join(', ')}`);
+if (out.needs_human) reasons.push('AI flagged for a person');
+return [{ json: {
+  message_id: input.message_id,
+  received_at: input.received_at,
+  channel: input.channel,
+  message: input.message,
+  category: out.category,
+  breed: out.breed ?? '',
+  dog_size: out.dog_size ?? '',
+  salon_id: out.salon_id || input.salon_hint,
+  language: out.language ?? '',
+  draft_reply: out.draft_reply ?? '',
+  needs_human: reasons.length > 0,
+  check_notes: reasons.join('; '),
+  status: 'DRAFT - staff must review before sending',
+  model: $json.model ?? '',
+  tokens_in: $json.usage?.prompt_tokens ?? 0,
+  tokens_out: $json.usage?.completion_tokens ?? 0,
+}}];""" % (json.dumps(ea.CATEGORIES), json.dumps(PRICES))
+
+FALLBACK_JS = """// OpenAI failed, key missing or message empty: never lose the message.
+const input = $('Prepare message').item.json;
+return [{ json: {
+  message_id: input.message_id, received_at: input.received_at, channel: input.channel,
+  message: input.message, category: 'unsorted', breed: '', dog_size: '', salon_id: input.salon_hint,
+  language: '', draft_reply: '', needs_human: true,
+  check_notes: input.is_empty ? 'empty message' : 'AI step failed, handle manually',
+  status: 'MANUAL - no AI draft', model: '', tokens_in: 0, tokens_out: 0,
+}}];"""
+
+OPENAI_BODY = (
+    "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, "
+    "response_format: { type: 'json_object' }, messages: ["
+    "{ role: 'system', content: $json.system_prompt }, "
+    "{ role: 'user', content: 'Channel: ' + $json.channel + '\\nMessage:\\n' + $json.message } ] }) }}"
+)
+
+
+def node(name, ntype, version, pos, params, **extra):
+    n = {"parameters": params, "id": str(uuid.uuid5(uuid.NAMESPACE_DNS, name)), "name": name,
+         "type": ntype, "typeVersion": version, "position": pos}
+    n.update(extra)
+    return n
+
+
+SHEET = {"__rl": True, "mode": "url", "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"}
+
+nodes = [
+    node("New message (webhook)", "n8n-nodes-base.webhook", 2, [0, 300],
+         {"httpMethod": "POST", "path": "fellwerk-enquiry", "responseMode": "responseNode", "options": {}},
+         webhookId=str(uuid.uuid5(uuid.NAMESPACE_DNS, "fellwerk-webhook"))),
+    node("Prepare message", "n8n-nodes-base.code", 2, [220, 300], {"jsCode": PREPARE_JS}),
+    node("Empty message?", "n8n-nodes-base.if", 2, [440, 300], {
+        "conditions": {
+            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict"},
+            "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.is_empty }}", "rightValue": "",
+                            "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
+            "combinator": "and"},
+        "options": {}}),
+    node("AI: sort + draft reply (OpenAI)", "n8n-nodes-base.httpRequest", 4.2, [680, 400], {
+        "method": "POST", "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType", "nodeCredentialType": "openAiApi",
+        "sendBody": True, "specifyBody": "json", "jsonBody": OPENAI_BODY,
+        "options": {"timeout": 30000}},
+        onError="continueErrorOutput", retryOnFail=True, maxTries=2,
+        credentials={"openAiApi": {"id": "REPLACE", "name": "OpenAI account"}}),
+    node("Parse + safety checks", "n8n-nodes-base.code", 2, [920, 340], {"jsCode": PARSE_JS}),
+    node("Fallback: manual handling", "n8n-nodes-base.code", 2, [920, 560], {"jsCode": FALLBACK_JS}),
+    node("Save draft to sheet", "n8n-nodes-base.googleSheets", 4.5, [1160, 400], {
+        "operation": "append", "documentId": SHEET,
+        "sheetName": {"__rl": True, "mode": "name", "value": "drafts"},
+        "columns": {"mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": []},
+        "options": {}},
+        credentials={"googleSheetsOAuth2Api": {"id": "REPLACE", "name": "Google Sheets account"}}),
+    node("Needs a person?", "n8n-nodes-base.if", 2, [1400, 400], {
+        "conditions": {
+            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "loose"},
+            "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.needs_human }}", "rightValue": "",
+                            "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
+            "combinator": "and"},
+        "options": {}}),
+    node("Alert salon manager (email)", "n8n-nodes-base.gmail", 2.1, [1640, 300], {
+        "sendTo": "salon-manager@example.com",
+        "subject": "=Fellwerk: message needs a person ({{ $json.category }}, {{ $json.salon_id || 'salon unknown' }})",
+        "emailType": "text",
+        "message": "=Customer message:\n{{ $json.message }}\n\nWhy flagged: {{ $json.check_notes }}\n\nAI draft (not sent):\n{{ $json.draft_reply }}",
+        "options": {}},
+        credentials={"gmailOAuth2": {"id": "REPLACE", "name": "Gmail account"}}),
+    node("Reply to caller", "n8n-nodes-base.respondToWebhook", 1.1, [1640, 520], {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ category: $json.category, needs_human: $json.needs_human, "
+                        "status: $json.status, draft_reply: $json.draft_reply }) }}",
+        "options": {}}),
+    node("Note", "n8n-nodes-base.stickyNote", 1, [-40, 20], {
+        "content": "## Fellwerk enquiry assistant (Round 1 POC)\nA customer message comes in → the AI sorts it and drafts a reply → "
+                   "the draft is saved to a sheet → front desk reviews and sends.\n**Nothing is ever sent to a customer automatically.**\n"
+                   "Complaints, health questions, invented prices and AI errors go to the salon manager.",
+        "height": 220, "width": 520}),
+]
+
+connections = {
+    "New message (webhook)": {"main": [[{"node": "Prepare message", "type": "main", "index": 0}]]},
+    "Prepare message": {"main": [[{"node": "Empty message?", "type": "main", "index": 0}]]},
+    "Empty message?": {"main": [
+        [{"node": "Fallback: manual handling", "type": "main", "index": 0}],
+        [{"node": "AI: sort + draft reply (OpenAI)", "type": "main", "index": 0}]]},
+    "AI: sort + draft reply (OpenAI)": {"main": [
+        [{"node": "Parse + safety checks", "type": "main", "index": 0}],
+        [{"node": "Fallback: manual handling", "type": "main", "index": 0}]]},
+    "Parse + safety checks": {"main": [[{"node": "Save draft to sheet", "type": "main", "index": 0}]]},
+    "Fallback: manual handling": {"main": [[{"node": "Save draft to sheet", "type": "main", "index": 0}]]},
+    "Save draft to sheet": {"main": [[{"node": "Needs a person?", "type": "main", "index": 0}]]},
+    "Needs a person?": {"main": [
+        [{"node": "Alert salon manager (email)", "type": "main", "index": 0},
+         {"node": "Reply to caller", "type": "main", "index": 0}],
+        [{"node": "Reply to caller", "type": "main", "index": 0}]]},
+}
+
+wf = {"name": "Fellwerk - enquiry triage + reply drafts (POC)", "nodes": nodes, "connections": connections,
+      "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
+(ROOT / "n8n").mkdir(exist_ok=True)
+(ROOT / "n8n/workflow.json").write_text(json.dumps(wf, indent=2, ensure_ascii=False), encoding="utf-8")
+print("wrote n8n/workflow.json with", len(nodes), "nodes")

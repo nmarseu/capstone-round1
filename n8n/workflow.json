@@ -1,0 +1,369 @@
+{
+  "name": "Fellwerk - enquiry triage + reply drafts (POC)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fellwerk-enquiry",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1cb09aca-7c15-5b37-92ae-4b3bcf191d79",
+      "name": "New message (webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "9e2fd08a-3108-58a3-ba58-9ef9166db27a"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Clean the incoming message and attach the system prompt.\nconst body = $json.body ?? $json;\nconst message = String(body.message ?? '').trim();\nreturn [{ json: {\n  message_id: body.message_id ?? `web-${Date.now()}`,\n  channel: body.channel ?? 'website_form',\n  salon_hint: body.salon_id ?? '',\n  received_at: new Date().toISOString(),\n  message,\n  is_empty: message.length === 0,\n  system_prompt: \"You are the front-desk assistant of Fellwerk, a chain of 10 dog grooming\\nsalons in Germany (head office Berlin). Opening hours: Tue-Sat 9:00-18:00.\\n\\nYour job: read ONE customer message and return ONLY a JSON object with these keys:\\n- category: one of ['booking_request', 'price_question', 'reschedule_cancel', 'availability_question', 'breed_coat_question', 'complaint', 'other']\\n- breed: dog breed if mentioned, else \\\"\\\"\\n- dog_size: \\\"S\\\", \\\"M\\\" or \\\"L\\\" if you can tell from the breed or text, else \\\"\\\"\\n- salon_id: salon id if the customer names a salon, district or city, else \\\"\\\"\\n- language: \\\"de\\\", \\\"en\\\" or \\\"other\\\" (language of the customer)\\n- needs_human: true if it is a complaint, a health/skin/injury issue, a heavily\\n  matted coat, an anxious/aggressive dog, a billing dispute, or you are unsure\\n- draft_reply: a short, friendly reply in the customer's language, signed \\\"Ihr Fellwerk-Team\\\"\\n  (German) or \\\"Your Fellwerk team\\\" (English)\\n\\nRules:\\n1. Only use prices from the price list below. Say \\\"ab\\\" / \\\"from\\\" and that the final\\n   price depends on coat condition. Never invent a price or a service.\\n2. Never confirm a booking, cancellation or time slot. Say a colleague will confirm it.\\n3. Never give medical advice. For skin, injury or health questions, suggest a vet visit.\\n4. If the salon is unclear, ask which salon the customer prefers.\\n5. Do not ask for personal data beyond name, dog's name and preferred time.\\n\\nPrice list:\\nservice | size | price EUR | minutes\\nFull groom (bath + cut) | S | 65 | 90\\nFull groom (bath + cut) | M | 85 | 120\\nFull groom (bath + cut) | L | 110 | 150\\nBath & brush | S | 45 | 60\\nBath & brush | M | 55 | 75\\nBath & brush | L | 70 | 90\\nHand stripping | S | 80 | 105\\nHand stripping | M | 100 | 135\\nHand stripping | L | 125 | 165\\nDe-shedding treatment | S | 50 | 60\\nDe-shedding treatment | M | 65 | 75\\nDe-shedding treatment | L | 80 | 95\\nPuppy intro | S | 40 | 45\\nPuppy intro | M | 40 | 45\\nPuppy intro | L | 45 | 50\\nNail trim & paws | S | 15 | 15\\nNail trim & paws | M | 15 | 15\\nNail trim & paws | L | 18 | 20\\n\\nSalons:\\nBER-PB: Fellwerk Prenzlauer Berg (Berlin)\\nBER-FH: Fellwerk Friedrichshain (Berlin)\\nBER-KB: Fellwerk Kreuzberg (Berlin)\\nBER-CH: Fellwerk Charlottenburg (Berlin)\\nBER-ST: Fellwerk Steglitz (Berlin)\\nPOT-01: Fellwerk Potsdam (Potsdam)\\nHAM-01: Fellwerk Hamburg Eimsbuettel (Hamburg)\\nLEI-01: Fellwerk Leipzig (Leipzig)\\nMUC-01: Fellwerk Muenchen Schwabing (Muenchen)\\nCGN-01: Fellwerk Koeln Ehrenfeld (Koeln)\\n\",\n}}];"
+      },
+      "id": "af90d043-e335-5531-95e9-59c40dfc5e9e",
+      "name": "Prepare message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "88cbce49-75c2-4540-947e-74a23486df5b",
+              "leftValue": "={{ $json.is_empty }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6cf8ab91-53a8-51ea-b461-ea64e5405507",
+      "name": "Empty message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: $json.system_prompt }, { role: 'user', content: 'Channel: ' + $json.channel + '\\nMessage:\\n' + $json.message } ] }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "579c946b-a2e5-504d-9b97-9be585748751",
+      "name": "AI: sort + draft reply (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        400
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse the AI answer and run simple safety checks (no AI grading AI).\nconst CATEGORIES = [\"booking_request\", \"price_question\", \"reschedule_cancel\", \"availability_question\", \"breed_coat_question\", \"complaint\", \"other\"];\nconst VALID_PRICES = [15, 18, 40, 45, 50, 55, 65, 70, 80, 85, 100, 110, 125];\nconst input = $('Prepare message').item.json;\nlet out;\ntry {\n  out = JSON.parse($json.choices[0].message.content);\n} catch (e) {\n  out = { category: 'other', needs_human: true, draft_reply: '', error: 'AI answer was not valid JSON' };\n}\nconst reasons = [];\nif (!CATEGORIES.includes(out.category)) { out.category = 'other'; reasons.push('unknown category'); }\nconst amounts = [...String(out.draft_reply ?? '').matchAll(/(\\d{2,3})\\s?(?:€|EUR|Euro)/g)].map(m => Number(m[1]));\nconst invented = amounts.filter(a => !VALID_PRICES.includes(a));\nif (invented.length) reasons.push(`price not on list: ${invented.join(', ')}`);\nif (out.needs_human) reasons.push('AI flagged for a person');\nreturn [{ json: {\n  message_id: input.message_id,\n  received_at: input.received_at,\n  channel: input.channel,\n  message: input.message,\n  category: out.category,\n  breed: out.breed ?? '',\n  dog_size: out.dog_size ?? '',\n  salon_id: out.salon_id || input.salon_hint,\n  language: out.language ?? '',\n  draft_reply: out.draft_reply ?? '',\n  needs_human: reasons.length > 0,\n  check_notes: reasons.join('; '),\n  status: 'DRAFT - staff must review before sending',\n  model: $json.model ?? '',\n  tokens_in: $json.usage?.prompt_tokens ?? 0,\n  tokens_out: $json.usage?.completion_tokens ?? 0,\n}}];"
+      },
+      "id": "aff1dc0a-bd88-52b8-ad9e-485fdb124382",
+      "name": "Parse + safety checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// OpenAI failed, key missing or message empty: never lose the message.\nconst input = $('Prepare message').item.json;\nreturn [{ json: {\n  message_id: input.message_id, received_at: input.received_at, channel: input.channel,\n  message: input.message, category: 'unsorted', breed: '', dog_size: '', salon_id: input.salon_hint,\n  language: '', draft_reply: '', needs_human: true,\n  check_notes: input.is_empty ? 'empty message' : 'AI step failed, handle manually',\n  status: 'MANUAL - no AI draft', model: '', tokens_in: 0, tokens_out: 0,\n}}];"
+      },
+      "id": "824f1399-0212-5d4e-a84a-083347d2a307",
+      "name": "Fallback: manual handling",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "drafts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "d520b9e2-219e-5942-9d24-2e3c1462469a",
+      "name": "Save draft to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1160,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "fa04e4f2-6926-4117-9041-220d3b7c4c3f",
+              "leftValue": "={{ $json.needs_human }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c241794e-81a8-54d6-8210-4ebcd78b5aea",
+      "name": "Needs a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "salon-manager@example.com",
+        "subject": "=Fellwerk: message needs a person ({{ $json.category }}, {{ $json.salon_id || 'salon unknown' }})",
+        "emailType": "text",
+        "message": "=Customer message:\n{{ $json.message }}\n\nWhy flagged: {{ $json.check_notes }}\n\nAI draft (not sent):\n{{ $json.draft_reply }}",
+        "options": {}
+      },
+      "id": "cb5a52e0-3c75-5ca6-a5f2-5d94512bb87f",
+      "name": "Alert salon manager (email)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1640,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ category: $json.category, needs_human: $json.needs_human, status: $json.status, draft_reply: $json.draft_reply }) }}",
+        "options": {}
+      },
+      "id": "8a5b536e-4674-505d-928b-94fbcac1b159",
+      "name": "Reply to caller",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1640,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Fellwerk enquiry assistant (Round 1 POC)\nA customer message comes in → the AI sorts it and drafts a reply → the draft is saved to a sheet → front desk reviews and sends.\n**Nothing is ever sent to a customer automatically.**\nComplaints, health questions, invented prices and AI errors go to the salon manager.",
+        "height": 220,
+        "width": 520
+      },
+      "id": "fe09a603-af91-5058-9ebd-9555aca4dfce",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "New message (webhook)": {
+      "main": [
+        [
+          {
+            "node": "Prepare message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare message": {
+      "main": [
+        [
+          {
+            "node": "Empty message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Empty message?": {
+      "main": [
+        [
+          {
+            "node": "Fallback: manual handling",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI: sort + draft reply (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: sort + draft reply (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Parse + safety checks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback: manual handling",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse + safety checks": {
+      "main": [
+        [
+          {
+            "node": "Save draft to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback: manual handling": {
+      "main": [
+        [
+          {
+            "node": "Save draft to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save draft to sheet": {
+      "main": [
+        [
+          {
+            "node": "Needs a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs a person?": {
+      "main": [
+        [
+          {
+            "node": "Alert salon manager (email)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reply to caller",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply to caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

@@ -1,0 +1,19 @@
+service,dog_size,price_eur,duration_min,data_label
+Full groom (bath + cut),S,65,90,estimate
+Full groom (bath + cut),M,85,120,estimate
+Full groom (bath + cut),L,110,150,estimate
+Bath & brush,S,45,60,estimate
+Bath & brush,M,55,75,estimate
+Bath & brush,L,70,90,estimate
+Hand stripping,S,80,105,estimate
+Hand stripping,M,100,135,estimate
+Hand stripping,L,125,165,estimate
+De-shedding treatment,S,50,60,estimate
+De-shedding treatment,M,65,75,estimate
+De-shedding treatment,L,80,95,estimate
+Puppy intro,S,40,45,estimate
+Puppy intro,M,40,45,estimate
+Puppy intro,L,45,50,estimate
+Nail trim & paws,S,15,15,estimate
+Nail trim & paws,M,15,15,estimate
+Nail trim & paws,L,18,20,estimate

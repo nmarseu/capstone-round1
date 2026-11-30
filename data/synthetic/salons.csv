@@ -1,0 +1,11 @@
+salon_id,salon_name,city,district,opened_year,grooming_tables,groomers_fte,data_label
+BER-PB,Fellwerk Prenzlauer Berg,Berlin,Pankow,2019,4,4.0,synthetic
+BER-FH,Fellwerk Friedrichshain,Berlin,Friedrichshain-Kreuzberg,2020,3,3.0,synthetic
+BER-KB,Fellwerk Kreuzberg,Berlin,Friedrichshain-Kreuzberg,2021,3,3.0,synthetic
+BER-CH,Fellwerk Charlottenburg,Berlin,Charlottenburg-Wilmersdorf,2021,4,3.5,synthetic
+BER-ST,Fellwerk Steglitz,Berlin,Steglitz-Zehlendorf,2022,3,3.0,synthetic
+POT-01,Fellwerk Potsdam,Potsdam,Babelsberg,2023,2,2.0,synthetic
+HAM-01,Fellwerk Hamburg Eimsbuettel,Hamburg,Eimsbuettel,2023,3,3.0,synthetic
+LEI-01,Fellwerk Leipzig,Leipzig,Suedvorstadt,2024,2,2.0,synthetic
+MUC-01,Fellwerk Muenchen Schwabing,Muenchen,Schwabing,2024,3,2.5,synthetic
+CGN-01,Fellwerk Koeln Ehrenfeld,Koeln,Ehrenfeld,2025,2,2.0,synthetic
