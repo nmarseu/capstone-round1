@@ -1,0 +1,10 @@
+{
+  "where": "Ironhack bootcamp n8n instance, workflow imported from n8n/workflow_demo.json",
+  "when": "2026-11-30 16:09 Berlin",
+  "request": {
+    "url": "POST /webhook-test/fellwerk-enquiry-demo",
+    "body": {"message": "Hallo, habt ihr diese Woche was frei in Kreuzberg? Golden Retriever, einmal komplett.", "channel": "whatsapp"}
+  },
+  "http_status": 200,
+  "response": {"category":"booking_request","salon_id":"BER-KB","proposed_slots":"BER-KB 2026-12-01 12:00; BER-KB 2026-12-01 15:00; BER-KB 2026-12-02 09:00","upsell":"De-shedding treatment könnte für das Fell Ihres Golden Retrievers hilfreich sein.","needs_human":false,"check_notes":"","status":"DRAFT - staff must review before sending","draft_reply":"Hallo! Wir haben diese Woche folgende Termine in Kreuzberg frei: 01.12. um 12:00 oder 15:00 und 02.12. um 09:00. Sag uns kurz, welcher Termin passt, wir bestaetigen ihn dann. Ihr Fellwerk-Team"}
+}

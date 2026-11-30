@@ -1,6 +1,6 @@
 # n8n workflow documentation
 
-**File:** [`workflow.json`](workflow.json) — import in n8n via *Workflows → Import from File*.
+**Files:** [`workflow.json`](workflow.json) (production: Google Sheets + Gmail) and [`workflow_demo.json`](workflow_demo.json) (runs anywhere with only an OpenAI credential; this is the one shown running below). Import in n8n via *⋯ → Import from URL / Import from File*.
 **Use case:** Module 2, the **24/7 AI booking assistant**. A customer writes on WhatsApp, Instagram, email or the web form → the workflow reads the real free slots from the booking calendar → the AI understands the request, proposes up to 3 real slots and one fitting add-on, and drafts the reply → checks run → the draft lands in the front-desk queue. **Pilot rule: nothing is booked or sent automatically.**
 
 ```
@@ -49,5 +49,12 @@ Expected: category `booking_request`, salon `BER-KB`, 1–3 real Kreuzberg slots
 - **Boring failures handled:** empty message, missing key, OpenAI down → the message still lands in the queue.
 - **GDPR:** only the message text is sent to OpenAI (no phone number or name fields); retention: delete after 90 days.
 
-## Tested
-The JavaScript in nodes 3, 6 and 7 was run locally with mock data (valid slot passes, invented slot and invented price are flagged, failure goes to the fallback). The full import could not be tested in an n8n instance from this environment; import it once and run the curl test above.
+## Tested: it runs (30 Nov 2026)
+Imported into the Ironhack bootcamp n8n instance and run with the test message above.
+
+![Green run in the bootcamp n8n](screenshots/01_bootcamp_n8n_run_green.png)
+
+- **Which file:** [`workflow_demo.json`](workflow_demo.json), the same flow and the same Code nodes and prompt as `workflow.json`, but with no Google sign-in needed: the calendar node holds the demo free slots, and "Save draft" / "Alert salon manager" show their result in the run instead of writing to Google Sheets / Gmail. Only an **OpenAI credential** is needed. `workflow.json` is the production version with Google Sheets + Gmail.
+- **Path taken:** webhook → Get free slots (100 slots) → Prepare message → Empty message? = false → AI booking assistant = success → Parse + safety checks → Save draft → Needs a person? = false → Reply to caller. Fallback and the manager alert correctly stayed unused.
+- **Answer (HTTP 200)**, full record in [`test_run_2026-11-30.json`](test_run_2026-11-30.json): category `booking_request`, salon `BER-KB`, slots `BER-KB 2026-12-01 12:00; 2026-12-01 15:00; 2026-12-02 09:00` (all real), upsell de-shedding treatment, no safety flags, status "DRAFT - staff must review before sending", German draft reply.
+- **To run it again:** open the workflow → *Execute workflow* → within 2 minutes send the curl from step 5 to `…/webhook-test/fellwerk-enquiry-demo`.

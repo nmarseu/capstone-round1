@@ -30,7 +30,7 @@ Total ≈ €238k/year at full run vs ≈ €16k/year running cost (build ≈ �
 | 3 | No-show risk model (M1), explainable, tested on held-out months | [`scripts/no_show_model.py`](scripts/no_show_model.py), [`models/no_show_model_report.md`](models/no_show_model_report.md) |
 | 4 | Tableau dashboard (6 KPIs + 6 charts for Chleo) | [`dashboard/dashboard.twbx`](dashboard/dashboard.twbx), preview [`dashboard/screenshots/`](dashboard/screenshots/) |
 | 4 | Dashboard documentation | [`dashboard/dashboard_documentation.md`](dashboard/dashboard_documentation.md) |
-| 5 | n8n workflow (M2 booking assistant) | [`n8n/workflow.json`](n8n/workflow.json) |
+| 5 | n8n workflow (M2 booking assistant), **run on the bootcamp n8n on 30 Nov** ([screenshot](n8n/screenshots/01_bootcamp_n8n_run_green.png)) | [`n8n/workflow.json`](n8n/workflow.json) (production), [`n8n/workflow_demo.json`](n8n/workflow_demo.json) (runs with only an OpenAI credential) |
 | 5 | Workflow documentation (every node) | [`n8n/workflow_documentation.md`](n8n/workflow_documentation.md) |
 | 6 | LangSmith test dataset (25 labelled messages), eval script with 6 rule-based checks, traces | [`langsmith/`](langsmith/) |
 | 7 | Cost estimate with sources | [`cost_estimation/cost_analysis.md`](cost_estimation/cost_analysis.md) |
