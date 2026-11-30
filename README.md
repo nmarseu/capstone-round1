@@ -18,7 +18,9 @@ Ironhack AI Consulting bootcamp capstone, Round 1. Client: **Chleo**, CEO, who t
 
 Total ≈ €238k/year at full run vs ≈ €16k/year running cost (build ≈ €33k). See [`cost_estimation/`](cost_estimation/).
 
-![Dashboard preview](dashboard/screenshots/dashboard_preview.png)
+**Dashboard for Chleo, live on Tableau Public:** https://public.tableau.com/app/profile/nicolo7730/viz/dashboard_17960523351470/FellwerkforChleo
+
+![Dashboard in Tableau Public](dashboard/screenshots/tableau_real_opened.png)
 
 ## Where to find each part
 | # | Deliverable | File |
@@ -28,7 +30,7 @@ Total ≈ €238k/year at full run vs ≈ €16k/year running cost (build ≈ �
 | 2 | Opportunities & risks | [`research/opportunities_risks.md`](research/opportunities_risks.md) |
 | 3 | 3 use cases (= the 3 modules) + why they fit a medium company | [`research/use_cases.md`](research/use_cases.md) |
 | 3 | No-show risk model (M1), explainable, tested on held-out months | [`scripts/no_show_model.py`](scripts/no_show_model.py), [`models/no_show_model_report.md`](models/no_show_model_report.md) |
-| 4 | Tableau dashboard (6 KPIs + 6 charts for Chleo) | [`dashboard/dashboard.twbx`](dashboard/dashboard.twbx), preview [`dashboard/screenshots/`](dashboard/screenshots/) |
+| 4 | Tableau dashboard (6 KPIs + 6 charts for Chleo), **[live on Tableau Public](https://public.tableau.com/app/profile/nicolo7730/viz/dashboard_17960523351470/FellwerkforChleo)** | [`dashboard/dashboard.twbx`](dashboard/dashboard.twbx), [real screenshot](dashboard/screenshots/tableau_real_opened.png) |
 | 4 | Dashboard documentation | [`dashboard/dashboard_documentation.md`](dashboard/dashboard_documentation.md) |
 | 5 | n8n workflow (M2 booking assistant), **run on the bootcamp n8n on 30 Nov** ([screenshot](n8n/screenshots/01_bootcamp_n8n_run_green.png)) | [`n8n/workflow.json`](n8n/workflow.json) (production), [`n8n/workflow_demo.json`](n8n/workflow_demo.json) (runs with only an OpenAI credential) |
 | 5 | Workflow documentation (every node) | [`n8n/workflow_documentation.md`](n8n/workflow_documentation.md) |

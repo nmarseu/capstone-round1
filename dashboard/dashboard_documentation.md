@@ -1,7 +1,11 @@
 # Dashboard documentation
 
 **File:** [`dashboard.twbx`](dashboard.twbx) (Tableau packaged workbook, dashboard tab "Fellwerk for Chleo")
-**Preview:** [`screenshots/dashboard_preview.png`](screenshots/dashboard_preview.png) (same data, readable without Tableau)
+**Live on Tableau Public:** [https://public.tableau.com/app/profile/nicolo7730/viz/dashboard_17960523351470/FellwerkforChleo](https://public.tableau.com/app/profile/nicolo7730/viz/dashboard_17960523351470/FellwerkforChleo) (published 30 Nov 2026)
+**Real screenshot (opened in Tableau Public):** [`screenshots/tableau_real_opened.png`](screenshots/tableau_real_opened.png)
+**Preview:** [`screenshots/dashboard_preview.png`](screenshots/dashboard_preview.png) (same data, rendered with Python, readable without Tableau)
+
+![Dashboard opened in Tableau Public](screenshots/tableau_real_opened.png)
 
 **Goal:** in two minutes Chleo should say: *"OK. We don't lack customers, we lose capacity in three places, and each AI module plugs one leak."*
 
