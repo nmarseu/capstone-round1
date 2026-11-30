@@ -195,7 +195,7 @@ print("wrote n8n/workflow.json with", len(nodes), "nodes")
 # Demo variant: same flow and same Code nodes, but no Google/Gmail sign-in needed.
 # - the calendar is a Code node holding data/synthetic/free_slots.csv
 # - "save draft" and "alert" show their result in the run instead of writing to Sheets/Gmail
-# - the OpenAI key is read from the environment variable OPENAI_API_KEY (never stored in the file)
+# - only the OpenAI credential is needed (select it in the AI node after import)
 import copy  # noqa: E402
 
 SLOTS = list(csv.DictReader(open(ROOT / "data/synthetic/free_slots.csv")))
@@ -224,16 +224,10 @@ for n in demo_nodes:
         n.update({"type": "n8n-nodes-base.code", "typeVersion": 2, "parameters": {"jsCode": ALERT_JS}})
         n.pop("credentials", None)
     elif n["name"] == "AI booking assistant (OpenAI)":
-        n.pop("credentials", None)
-        p = n["parameters"]
-        p.pop("nodeCredentialType", None)
-        p["authentication"] = "none"
-        p["sendHeaders"] = True
-        p["headerParameters"] = {"parameters": [
-            {"name": "Authorization", "value": "=Bearer {{ $env.OPENAI_API_KEY }}"}]}
+        pass  # same OpenAI credential as workflow.json (select yours after import)
     elif n["name"] == "Note":
         n["parameters"]["content"] += ("\n\n**Demo version:** calendar = demo data, drafts and alerts are shown in the run "
-                                       "instead of Google Sheets / Gmail. OpenAI key comes from the OPENAI_API_KEY environment variable.")
+                                       "instead of Google Sheets / Gmail. Only an OpenAI credential is needed.")
         n["parameters"]["height"] = 300
     n["id"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "demo-" + n["name"]))
 

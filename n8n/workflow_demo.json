@@ -56,7 +56,7 @@
           },
           "conditions": [
             {
-              "id": "0fb87a3b-acd3-4243-8e90-0b50f31f16f8",
+              "id": "0d70cf86-18ec-4bc1-a851-f8e72d094c87",
               "leftValue": "={{ $json.is_empty }}",
               "rightValue": "",
               "operator": {
@@ -83,21 +83,13 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.openai.com/v1/chat/completions",
-        "authentication": "none",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: $json.system_prompt }, { role: 'user', content: 'Channel: ' + $json.channel + '\\nMessage:\\n' + $json.message } ] }) }}",
         "options": {
           "timeout": 30000
-        },
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $env.OPENAI_API_KEY }}"
-            }
-          ]
         }
       },
       "id": "3a7f785a-14b4-5c8b-a37c-ec1325750359",
@@ -110,7 +102,13 @@
       ],
       "onError": "continueErrorOutput",
       "retryOnFail": true,
-      "maxTries": 2
+      "maxTries": 2,
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE",
+          "name": "OpenAI account"
+        }
+      }
     },
     {
       "parameters": {
@@ -161,7 +159,7 @@
           },
           "conditions": [
             {
-              "id": "318e417e-66fe-48ed-a01f-11b5698dff1b",
+              "id": "5f512211-d48a-4de2-8413-e38afce85d5b",
               "leftValue": "={{ $json.needs_human }}",
               "rightValue": "",
               "operator": {
@@ -214,7 +212,7 @@
     },
     {
       "parameters": {
-        "content": "## Fellwerk AI booking assistant (Round 1 POC, Module 2)\nA customer message comes in → free slots are read from the calendar → the AI sorts the message, proposes real free slots + one fitting add-on and drafts a reply → saved to a sheet → front desk confirms and sends.\n**Pilot: nothing is sent or booked automatically.**\nComplaints, health questions, invented prices and AI errors go to the salon manager.\n\n**Demo version:** calendar = demo data, drafts and alerts are shown in the run instead of Google Sheets / Gmail. OpenAI key comes from the OPENAI_API_KEY environment variable.",
+        "content": "## Fellwerk AI booking assistant (Round 1 POC, Module 2)\nA customer message comes in → free slots are read from the calendar → the AI sorts the message, proposes real free slots + one fitting add-on and drafts a reply → saved to a sheet → front desk confirms and sends.\n**Pilot: nothing is sent or booked automatically.**\nComplaints, health questions, invented prices and AI errors go to the salon manager.\n\n**Demo version:** calendar = demo data, drafts and alerts are shown in the run instead of Google Sheets / Gmail. Only an OpenAI credential is needed.",
         "height": 300,
         "width": 520
       },
