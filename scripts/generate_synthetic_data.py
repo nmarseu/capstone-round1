@@ -123,7 +123,9 @@ def main() -> None:
                     cust_counter += 1
                     breed, size, coat = random.choices(BREEDS, BREED_W)[0]
                     cust = {"customer_id": f"C{cust_counter:05d}", "breed": breed,
-                            "size": size, "coat": coat, "visits": 0}
+                            "size": size, "coat": coat, "visits": 0,
+                            # ESTIMATE: some owners are habitually unreliable
+                            "flaky": min(4.0, random.lognormvariate(-0.15, 0.65)), "no_shows": 0}
                     pool.append(cust)
                 else:
                     cust = random.choice(pool)
@@ -146,14 +148,19 @@ def main() -> None:
                 p_noshow *= 1.6 if is_new else 1.0
                 p_noshow *= 1.0 + min(lead, 45) / 45  # long lead time -> forgotten
                 p_noshow *= 0.55 if reminder else 1.0  # ESTIMATE: reminders cut no-shows
+                p_noshow *= cust["flaky"]
                 p_late = 0.05 * (0.8 if reminder else 1.0)
                 r = random.random()
                 status = "no_show" if r < p_noshow else ("late_cancel" if r < p_noshow + p_late else "completed")
 
+                prior_ns = cust["no_shows"]
+                if status == "no_show":
+                    cust["no_shows"] += 1
                 appt_id += 1
                 appts.append({
                     "appointment_id": f"A{appt_id:06d}", "salon_id": sid, "city": city,
                     "customer_id": cust["customer_id"], "is_new_customer": is_new,
+                    "prior_no_shows": prior_ns,
                     "breed": cust["breed"], "dog_size": cust["size"], "coat_type": cust["coat"],
                     "service": svc, "list_price_eur": price, "duration_min": dur,
                     "booking_channel": channel,

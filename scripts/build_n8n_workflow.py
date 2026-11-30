@@ -17,7 +17,7 @@ import enquiry_assistant as ea  # noqa: E402
 PRICES = sorted({int(r["price_eur"]) for r in csv.DictReader(open(ROOT / "data/synthetic/price_list.csv"))})
 
 PREPARE_JS = """// Clean the incoming message and attach the system prompt.
-const body = $json.body ?? $json;
+const body = $('New message (webhook)').first().json.body ?? {};
 const message = String(body.message ?? '').trim();
 return [{ json: {
   message_id: body.message_id ?? `web-${Date.now()}`,
@@ -26,8 +26,11 @@ return [{ json: {
   received_at: new Date().toISOString(),
   message,
   is_empty: message.length === 0,
-  system_prompt: %s,
-}}];""" % json.dumps(ea.SYSTEM_PROMPT)
+  // live free slots from the booking calendar sheet (node "Get free slots")
+  system_prompt: %s + "Free slots (from the booking calendar):\\n" +
+    $('Get free slots').all().map(s => `${s.json.salon_id} | ${s.json.weekday} ${s.json.date} | ${s.json.start} | up to size ${s.json.max_dog_size}`).join("\\n"),
+  free_slots: $('Get free slots').all().map(s => `${s.json.salon_id} ${s.json.date} ${s.json.start}`),
+}}];""" % json.dumps(ea.SYSTEM_PROMPT.split("Free slots (from the booking calendar):")[0])
 
 PARSE_JS = """// Parse the AI answer and run simple safety checks (no AI grading AI).
 const CATEGORIES = %s;
@@ -45,6 +48,9 @@ const amounts = [...String(out.draft_reply ?? '').matchAll(/(\\d{2,3})\\s?(?:€
 const invented = amounts.filter(a => !VALID_PRICES.includes(a));
 if (invented.length) reasons.push(`price not on list: ${invented.join(', ')}`);
 if (out.needs_human) reasons.push('AI flagged for a person');
+const slots = Array.isArray(out.proposed_slots) ? out.proposed_slots : [];
+const fakeSlots = slots.filter(s => !input.free_slots.includes(s));
+if (fakeSlots.length) reasons.push(`slot not in calendar: ${fakeSlots.join(', ')}`);
 return [{ json: {
   message_id: input.message_id,
   received_at: input.received_at,
@@ -55,6 +61,8 @@ return [{ json: {
   dog_size: out.dog_size ?? '',
   salon_id: out.salon_id || input.salon_hint,
   language: out.language ?? '',
+  proposed_slots: slots.join('; '),
+  upsell: out.upsell ?? '',
   draft_reply: out.draft_reply ?? '',
   needs_human: reasons.length > 0,
   check_notes: reasons.join('; '),
@@ -69,7 +77,7 @@ const input = $('Prepare message').item.json;
 return [{ json: {
   message_id: input.message_id, received_at: input.received_at, channel: input.channel,
   message: input.message, category: 'unsorted', breed: '', dog_size: '', salon_id: input.salon_hint,
-  language: '', draft_reply: '', needs_human: true,
+  language: '', proposed_slots: '', upsell: '', draft_reply: '', needs_human: true,
   check_notes: input.is_empty ? 'empty message' : 'AI step failed, handle manually',
   status: 'MANUAL - no AI draft', model: '', tokens_in: 0, tokens_out: 0,
 }}];"""
@@ -95,62 +103,69 @@ nodes = [
     node("New message (webhook)", "n8n-nodes-base.webhook", 2, [0, 300],
          {"httpMethod": "POST", "path": "fellwerk-enquiry", "responseMode": "responseNode", "options": {}},
          webhookId=str(uuid.uuid5(uuid.NAMESPACE_DNS, "fellwerk-webhook"))),
-    node("Prepare message", "n8n-nodes-base.code", 2, [220, 300], {"jsCode": PREPARE_JS}),
-    node("Empty message?", "n8n-nodes-base.if", 2, [440, 300], {
+    node("Get free slots", "n8n-nodes-base.googleSheets", 4.5, [220, 300], {
+        "documentId": SHEET, "sheetName": {"__rl": True, "mode": "name", "value": "free_slots"},
+        "options": {}},
+        executeOnce=True, alwaysOutputData=True,
+        credentials={"googleSheetsOAuth2Api": {"id": "REPLACE", "name": "Google Sheets account"}}),
+    node("Prepare message", "n8n-nodes-base.code", 2, [440, 300], {"jsCode": PREPARE_JS, "mode": "runOnceForAllItems"}),
+    node("Empty message?", "n8n-nodes-base.if", 2, [660, 300], {
         "conditions": {
             "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict"},
             "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.is_empty }}", "rightValue": "",
                             "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
             "combinator": "and"},
         "options": {}}),
-    node("AI: sort + draft reply (OpenAI)", "n8n-nodes-base.httpRequest", 4.2, [680, 400], {
+    node("AI booking assistant (OpenAI)", "n8n-nodes-base.httpRequest", 4.2, [900, 400], {
         "method": "POST", "url": "https://api.openai.com/v1/chat/completions",
         "authentication": "predefinedCredentialType", "nodeCredentialType": "openAiApi",
         "sendBody": True, "specifyBody": "json", "jsonBody": OPENAI_BODY,
         "options": {"timeout": 30000}},
         onError="continueErrorOutput", retryOnFail=True, maxTries=2,
         credentials={"openAiApi": {"id": "REPLACE", "name": "OpenAI account"}}),
-    node("Parse + safety checks", "n8n-nodes-base.code", 2, [920, 340], {"jsCode": PARSE_JS}),
-    node("Fallback: manual handling", "n8n-nodes-base.code", 2, [920, 560], {"jsCode": FALLBACK_JS}),
-    node("Save draft to sheet", "n8n-nodes-base.googleSheets", 4.5, [1160, 400], {
+    node("Parse + safety checks", "n8n-nodes-base.code", 2, [1140, 340], {"jsCode": PARSE_JS}),
+    node("Fallback: manual handling", "n8n-nodes-base.code", 2, [1140, 560], {"jsCode": FALLBACK_JS}),
+    node("Save draft to sheet", "n8n-nodes-base.googleSheets", 4.5, [1380, 400], {
         "operation": "append", "documentId": SHEET,
         "sheetName": {"__rl": True, "mode": "name", "value": "drafts"},
         "columns": {"mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": []},
         "options": {}},
         credentials={"googleSheetsOAuth2Api": {"id": "REPLACE", "name": "Google Sheets account"}}),
-    node("Needs a person?", "n8n-nodes-base.if", 2, [1400, 400], {
+    node("Needs a person?", "n8n-nodes-base.if", 2, [1620, 400], {
         "conditions": {
             "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "loose"},
             "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.needs_human }}", "rightValue": "",
                             "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
             "combinator": "and"},
         "options": {}}),
-    node("Alert salon manager (email)", "n8n-nodes-base.gmail", 2.1, [1640, 300], {
+    node("Alert salon manager (email)", "n8n-nodes-base.gmail", 2.1, [1860, 300], {
         "sendTo": "salon-manager@example.com",
         "subject": "=Fellwerk: message needs a person ({{ $json.category }}, {{ $json.salon_id || 'salon unknown' }})",
         "emailType": "text",
         "message": "=Customer message:\n{{ $json.message }}\n\nWhy flagged: {{ $json.check_notes }}\n\nAI draft (not sent):\n{{ $json.draft_reply }}",
         "options": {}},
         credentials={"gmailOAuth2": {"id": "REPLACE", "name": "Gmail account"}}),
-    node("Reply to caller", "n8n-nodes-base.respondToWebhook", 1.1, [1640, 520], {
+    node("Reply to caller", "n8n-nodes-base.respondToWebhook", 1.1, [1860, 520], {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify({ category: $json.category, needs_human: $json.needs_human, "
                         "status: $json.status, draft_reply: $json.draft_reply }) }}",
         "options": {}}),
     node("Note", "n8n-nodes-base.stickyNote", 1, [-40, 20], {
-        "content": "## Fellwerk enquiry assistant (Round 1 POC)\nA customer message comes in → the AI sorts it and drafts a reply → "
-                   "the draft is saved to a sheet → front desk reviews and sends.\n**Nothing is ever sent to a customer automatically.**\n"
+        "content": "## Fellwerk AI booking assistant (Round 1 POC, Module 2)\nA customer message comes in → free slots are read from the calendar → "
+                   "the AI sorts the message, proposes real free slots + one fitting add-on and drafts a reply → saved to a sheet → front desk confirms and sends.\n"
+                   "**Pilot: nothing is sent or booked automatically.**\n"
                    "Complaints, health questions, invented prices and AI errors go to the salon manager.",
         "height": 220, "width": 520}),
 ]
 
 connections = {
-    "New message (webhook)": {"main": [[{"node": "Prepare message", "type": "main", "index": 0}]]},
+    "New message (webhook)": {"main": [[{"node": "Get free slots", "type": "main", "index": 0}]]},
+    "Get free slots": {"main": [[{"node": "Prepare message", "type": "main", "index": 0}]]},
     "Prepare message": {"main": [[{"node": "Empty message?", "type": "main", "index": 0}]]},
     "Empty message?": {"main": [
         [{"node": "Fallback: manual handling", "type": "main", "index": 0}],
-        [{"node": "AI: sort + draft reply (OpenAI)", "type": "main", "index": 0}]]},
-    "AI: sort + draft reply (OpenAI)": {"main": [
+        [{"node": "AI booking assistant (OpenAI)", "type": "main", "index": 0}]]},
+    "AI booking assistant (OpenAI)": {"main": [
         [{"node": "Parse + safety checks", "type": "main", "index": 0}],
         [{"node": "Fallback: manual handling", "type": "main", "index": 0}]]},
     "Parse + safety checks": {"main": [[{"node": "Save draft to sheet", "type": "main", "index": 0}]]},
@@ -162,7 +177,7 @@ connections = {
         [{"node": "Reply to caller", "type": "main", "index": 0}]]},
 }
 
-wf = {"name": "Fellwerk - enquiry triage + reply drafts (POC)", "nodes": nodes, "connections": connections,
+wf = {"name": "Fellwerk - AI booking assistant (POC, Module 2)", "nodes": nodes, "connections": connections,
       "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
 (ROOT / "n8n").mkdir(exist_ok=True)
 (ROOT / "n8n/workflow.json").write_text(json.dumps(wf, indent=2, ensure_ascii=False), encoding="utf-8")

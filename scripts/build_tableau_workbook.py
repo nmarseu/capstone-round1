@@ -29,12 +29,12 @@ COLUMNS = [  # name, tableau datatype, remote-type, role, type
 
 # worksheet name (= title shown on the dashboard), chart filter, mark, orientation, colour
 SHEETS = [
-    ("KPIs: what this costs Fellwerk per year", "kpi", "Text", "text", CORAL),
-    ("1. Most messages are the same few questions", "messages_by_type", "Bar", "horizontal", CORAL),
-    ("2. Messages arrive all day, also after closing (18:00)", "messages_by_hour", "Bar", "vertical", GREY),
-    ("3. Fast replies turn into bookings (% booked)", "reply_speed_conversion", "Bar", "horizontal", TEAL),
-    ("4. Revenue lost to no-shows and late cancellations by salon (EUR)", "lost_revenue_by_salon", "Bar", "horizontal", CORAL),
-    ("5. A reminder cuts lost slots (% of booked slots lost)", "reminder_effect", "Bar", "horizontal", TEAL),
+    ("KPIs: where Fellwerk loses capacity every year", "kpi", "Text", "text", CORAL),
+    ("1. Empty slots cost EUR 260k a year (lost revenue by salon, EUR)", "lost_revenue_by_salon", "Bar", "horizontal", CORAL),
+    ("2. The risk score finds the no-shows (% no-show by predicted risk)", "no_show_by_risk_group", "Bar", "horizontal", TEAL),
+    ("3. Saturdays overflow, Tuesdays sit idle (% of groomer time booked)", "utilisation_by_weekday", "Bar", "vertical", CORAL),
+    ("4. 22% of messages arrive when salons are closed (by hour)", "messages_by_hour", "Bar", "vertical", GREY),
+    ("5. Where customers write to us (messages per year)", "messages_by_channel", "Bar", "horizontal", GREY),
     ("6. Berlin has more dogs every year (registered dogs, REAL data)", "berlin_dogs", "Line", "vertical", GREY),
 ]
 
@@ -156,9 +156,9 @@ def dashboard_xml() -> str:
                 f"<formatted-text>{runs}</formatted-text></zone>")
 
     z.append(text(0, 7000,
-        "<run bold='true' fontsize='18'>Fellwerk: where we lose time and money today</run>"
+        "<run bold='true' fontsize='18'>Fellwerk: demand is growing, our capacity leaks away</run>"
         "<run>&#10;</run><run fontsize='10'>10 salons, Dec 2025 to Nov 2026. Coral = the problem, teal = what fixes it. "
-        "Use case: AI sorts customer messages and drafts replies; staff approve every reply.</run>"))
+        "AI operations layer: M1 fill every slot (charts 1-2), M2 24/7 booking assistant (4-5), M3 smart staffing (3).</run>"))
     z.append(f"<zone h='17000' id='{next(zid)}' name={quoteattr(SHEETS[0][0])} w='{W}' x='0' y='7000' />")
     row_y, row_h = [24000, 59000], 35000
     grid = [SHEETS[1:4], SHEETS[4:7]]

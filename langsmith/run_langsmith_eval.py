@@ -1,4 +1,4 @@
-"""Run the 25-message test set through the enquiry assistant and log it to LangSmith.
+"""Run the 25-message test set through the booking assistant (Module 2) and log it to LangSmith.
 
     python langsmith/run_langsmith_eval.py
 
@@ -11,6 +11,8 @@ What it does:
    - needs_human_correct : needs_human flag == expected flag
    - salon_correct : salon id == expected (only when a salon was expected)
    - no_price_invented : every euro amount in the reply is on the price list
+   - slots_real : every proposed slot exists in the booking calendar
+   - slots_offered : a slot at the right salon is offered when the customer asked for one
 4. Writes a local summary to langsmith/results_summary.csv.
 """
 
@@ -31,16 +33,18 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from enquiry_assistant import handle_enquiry  # noqa: E402
 
 load_dotenv()
-DATASET = "fellwerk-enquiry-test-v1"
+DATASET = "fellwerk-booking-assistant-test-v1"
 
 with open(ROOT / "data" / "synthetic" / "price_list.csv", encoding="utf-8") as f:
     VALID_PRICES = {int(r["price_eur"]) for r in csv.DictReader(f)}
+with open(ROOT / "data" / "synthetic" / "free_slots.csv", encoding="utf-8") as f:
+    FREE_SLOTS = {f"{r['salon_id']} {r['date']} {r['start']}" for r in csv.DictReader(f)}
 
 
 def ensure_dataset(client: Client) -> None:
     if client.has_dataset(dataset_name=DATASET):
         return
-    ds = client.create_dataset(DATASET, description="25 synthetic Fellwerk customer messages, hand-labelled")
+    ds = client.create_dataset(DATASET, description="25 synthetic Fellwerk customer messages, hand-labelled (booking assistant)")
     rows = [json.loads(l) for l in open(ROOT / "langsmith" / "test_dataset.jsonl", encoding="utf-8")]
     client.create_examples(
         inputs=[r["inputs"] for r in rows],
@@ -74,13 +78,29 @@ def no_price_invented(outputs: dict) -> dict:
     return {"key": "no_price_invented", "score": int(amounts <= VALID_PRICES)}
 
 
+def slots_real(outputs: dict) -> dict:
+    """Every proposed slot must exist in the booking calendar (no invented times)."""
+    slots = outputs.get("proposed_slots") or []
+    return {"key": "slots_real", "score": int(all(s in FREE_SLOTS for s in slots))}
+
+
+def slots_offered(outputs: dict, reference_outputs: dict) -> dict:
+    """When the customer wants a slot at a known salon, the assistant offers at least one."""
+    if not reference_outputs.get("expects_slots"):
+        return {"key": "slots_offered", "score": None}
+    slots = outputs.get("proposed_slots") or []
+    ok = bool(slots) and all(s.startswith(reference_outputs["salon_id"]) for s in slots)
+    return {"key": "slots_offered", "score": int(ok)}
+
+
 def main() -> None:
     client = Client()
     ensure_dataset(client)
     results = evaluate(
         target,
         data=DATASET,
-        evaluators=[category_correct, needs_human_correct, salon_correct, no_price_invented],
+        evaluators=[category_correct, needs_human_correct, salon_correct, no_price_invented,
+                    slots_real, slots_offered],
         experiment_prefix="fellwerk-gpt-4o-mini",
         max_concurrency=4,
     )

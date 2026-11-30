@@ -1,31 +1,33 @@
 # Opportunities and risks
 
-Where AI can help Fellwerk, and where it could hurt. Each opportunity is paired with the main risk it brings and how we contain it. The rule behind all of it: **AI does the admin, a person makes every decision about customers and dogs.**
+How an AI operations layer can help Fellwerk, and where it could hurt. Rule behind all of it: **AI handles the admin and the planning suggestions, people make every decision about customers, staff and dogs.**
 
 ## Opportunity and risk map
 
-| # | Opportunity | Evidence (see `sector_research.md`) | Risk | How we contain it |
-|---|---|---|---|---|
-| 1 | **Answer routine messages in minutes**, also at night and on Sunday | 82% of ≈ 49,000 messages are routine; median reply ≈ 1.7 h; 22% arrive after hours | AI **invents a price, a free slot or a service** | Price list is given to the AI; rule "never confirm a booking"; automatic check that every € amount is on the list (LangSmith evaluator); staff send every reply |
-| 2 | **Give groomers their hours back** (less phone, more dogs) | ≈ 4,100 staff hours/year on messages; groomers are scarce | Staff stop reading drafts and click "send" blindly | Draft is never sent automatically; weekly spot check of 20 replies; Art. 4 AI Act literacy training |
-| 3 | **Fewer empty slots** through timely reminders and rebooking nudges | 12.3% of slots lost, ≈ €253k/year; 9.3% lost with reminder vs 14.6% without | Too many messages feel like spam; messages sent without consent | Max. 2 reminders per booking; WhatsApp/SMS only with opt-in (UWG §7, GDPR); easy opt-out |
-| 4 | **Convert more enquiries** by replying while the customer still cares | 42% booking rate when answered < 1 h vs 25%; 71% of salon regulars skipped booking when hard to reach (Zenoti) | Customers feel tricked if they don't know it's AI | Reply is sent by a person; if a chatbot ever answers directly, it says it is an AI (AI Act Art. 50) |
-| 5 | **Consistent tone and information across 10 salons and 2 languages** | 19% of messages in English (Berlin expats); 10 salons answer differently today | Wrong salon, wrong opening hours, wrong breed advice | Salon list in the prompt; AI asks when the salon is unclear; breed/coat advice limited to "what we offer" |
-| 6 | **Better owner updates** after each groom (report card) | Owners ask "how was my dog?"; groomers write nothing today (estimate) | AI sounds like a **vet diagnosis** ("your dog has dermatitis") | Prompt forbids medical terms; health notes become "we noticed red skin, please ask your vet"; groomer approves |
-| 7 | **Data for management** (which salon loses most slots, which questions repeat) | Today nobody counts messages | Using message data to **score individual staff** | Dashboard shows salon level only; no employee ranking (works council / Betriebsrat sensitive) |
+| # | Opportunity | Module | Evidence (`sector_research.md`) | Risk | How we contain it |
+|---|---|---|---|---|---|
+| 1 | **Refill empty slots** before they are lost | M1 | 12.7% of slots lost, ≈ €260k/year; high-risk bookings no-show 2× more than low-risk | Customers feel **profiled or punished** by a score | Score only triggers *more help* (extra reminder, confirm button), never refusal, deposits or higher prices; factors are visible; manager can override |
+| 2 | **Win back lapsed customers** | M1 | 2,737 customers (37%) not back for 12+ weeks | Messages feel like **spam**; sent without consent | Opt-in only (UWG §7, GDPR); max. 1 win-back message per quarter; one-tap opt-out |
+| 3 | **Book 24/7**, also when the salon is closed | M2 | 22% of messages after hours; 3,313 missed calls; 71% of salon regulars skipped booking when hard to reach (Zenoti) | AI **invents a price, a free slot or a service** | Real price list and live free slots in the prompt; rule-based check of every € and every slot before anything is sent; pilot = staff confirm every booking |
+| 4 | **Give staff their hours back** | M2 | ≈ 4,100 staff hours/year on messages | Staff stop checking and click "send" blindly | Weekly spot check of 20 conversations; LangSmith dashboard of edits; AI Act Art. 4 literacy training |
+| 5 | **Sell the right add-on** | M2 | Double-coated breeds (Golden, Aussie, Samoyed) need de-shedding anyway | Pushy upselling damages trust | One optional sentence, only when it fits the breed; never in complaints or cancellations |
+| 6 | **Put groomers where demand is** | M3 | Saturdays 96% booked vs Tue/Wed 76% | Staff feel **controlled by an algorithm**; rota changes hurt private lives | AI suggests, managers decide; fixed rules for notice periods; no individual performance data; involve staff early |
+| 7 | **Trust through transparency** | all | Chleo calls AI "a black box" | Over-trust: "the AI said so" | Dashboard shows inputs and errors, not just outputs; we write "prepared", not "fully compliant" |
 
 ## Cross-cutting risks
 
 | Area | Risk | Mitigation |
 |---|---|---|
-| **GDPR** | Customer messages contain names, phone numbers, sometimes addresses; they go to an AI provider | DPA with the provider, EU data region where available, send only the message text (no phone number), delete raw messages after 90 days, short DPIA before the pilot |
-| **Regulatory (AI Act)** | Is this high-risk? | No: no decisions about people's access to services, credit or jobs. Minimal risk + transparency + Art. 4 AI literacy. We write "prepared", not "fully compliant" |
-| **Technical** | OpenAI is down, key missing, empty message | Fallback: message goes to the normal inbox unchanged; error branch in n8n; friendly error in the script |
-| **Business** | AI cost grows with volume | ≈ €0.0003 per message with a small model (see `cost_analysis.md`); monthly budget alert |
-| **People** | Groomers fear being replaced | Message: "AI takes the phone, not the scissors". Groomers keep every customer decision |
+| **GDPR** | Messages and booking history are personal data; sent to an AI provider | DPA with OpenAI (EU data residency where available); only message text and booking facts sent, no phone numbers; 90-day retention for messages; short DPIA before the pilot; customers can ask for deletion |
+| **EU AI Act** | Is any module high-risk? | No: no decisions on access to essential services, credit, employment selection or worker evaluation (M3 suggests rotas, it does not evaluate people). Result: minimal/limited risk → **transparency** (customers told when they chat with AI, Art. 50) + **AI literacy** (Art. 4) |
+| **Technical** | OpenAI down, key missing, calendar out of sync | Fallback: message goes to the normal inbox unchanged; n8n error branch; slots re-read on every message |
+| **Model quality** | No-show score trained on synthetic data (AUC 0.62) | Retrain on real Fellwerk bookings in the pilot; use the score only to rank who gets extra reminders |
+| **Business** | Costs creep with volume | AI calls ≈ €0.0003 per message; monthly budget alert in OpenAI and LangSmith |
+| **People** | Groomers fear being replaced | Message: "AI takes the phone and the planning chaos, not the scissors" |
 
 ## What we avoid on purpose
-- **No automatic booking or cancelling** by the AI. A wrong booking means a dog and a groomer at the wrong place.
-- **No dynamic or individual pricing** by AI (unfair, hurts trust).
-- **No health advice** about dogs. That is the vet's job.
-- **No staff performance scoring** from message data.
+- **No deposits, blacklists or higher prices** based on the no-show score.
+- **No dynamic pricing** by AI.
+- **No health advice** about dogs: that is the vet's job.
+- **No automatic rota changes** and no staff performance scoring.
+- **No auto-confirmed bookings in the pilot**; only later, for simple cases, after the success criteria are met.

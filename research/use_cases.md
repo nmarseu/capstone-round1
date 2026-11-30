@@ -1,44 +1,55 @@
-# Use cases
+# Use cases: one AI operations layer, three modules
 
-Three small AI tools. Each one does **one job**, plugs into tools Fellwerk already uses (WhatsApp Business, email, the booking calendar) and keeps a person in charge.
+Fellwerk doesn't have a demand problem. Berlin alone has 18% more dogs than five years ago (real data). It has a **capacity problem**: groomers are scarce, and the capacity it has leaks away in three places.
 
-## UC1 ⭐ Enquiry triage + reply drafts (Round 1 POC)
+| Leak | Today (synthetic data, 10 salons, 12 months) | Module that fixes it |
+|---|---|---|
+| Booked slots that stay empty | **12.7%** of slots lost to no-shows (8.1%) and late cancellations (4.5%) = **≈ €260,000/year**; **2,737 customers (37%)** haven't come back in 12+ weeks | **M1 Fill every slot** |
+| Bookings that never happen | 49,317 messages/year, **22% arrive when salons are closed**, median written reply **1.7 h**, 3,313 missed after-hours calls; slow replies book 25% vs 42% for fast ones | **M2 24/7 booking assistant** ⭐ POC |
+| Groomer time in the wrong place | Saturdays **96%** booked (23% of salon-days overbooked, customers turned away) while Tue/Wed sit at **76%** (27% of salon-days under 70%) | **M3 Smart staffing** |
 
-| | |
-|---|---|
-| **Problem** | ≈ 49,000 messages a year, 82% routine, median reply 1.7 h, ≈ 4,100 staff hours |
-| **What the AI does** | Reads each incoming message, sorts it into 7 categories (booking, price, reschedule/cancel, availability, breed/coat, complaint, other), pulls out breed, dog size and salon, and **drafts a reply** in German or English using the real price list |
-| **What the human does** | Front desk reads the draft, edits, sends. Books the slot in the calendar. Complaints and health questions are flagged `needs_human` and go straight to the salon manager |
-| **Built as** | n8n workflow (`n8n/workflow.json`) + LangSmith test of 25 labelled messages (`langsmith/`) |
-| **Success (pilot)** | Draft ready in < 10 s; ≥ 85% correct category; 0 invented prices; ≥ 80% of drafts sent with small or no edits; median first reply < 15 min in opening hours |
-| **Value** | ≈ 50% of handling time saved → ≈ 2,000 h/year; more bookings from faster replies (see `cost_analysis.md`) |
+The three modules share one set-up (WhatsApp/email/web → n8n → AI → booking calendar, every call traced in LangSmith), so Fellwerk builds the plumbing once. Together they form the **Fellwerk AI operations layer**.
 
-## UC2 Smart reminders and rebooking nudges
+---
 
-| | |
-|---|---|
-| **Problem** | 12.3% of slots lost to no-shows and late cancellations (≈ €253k/year); reminders are sent by hand for only 36% of bookings; dogs with cut coats need a visit every 6–8 weeks but owners forget |
-| **What the AI does** | A simple rule decides **when** (48 h before, and 6 weeks after the last cut). The AI writes a **short, personal message** ("Bruno's last cut was 6 weeks ago...") in the customer's language, with a one-tap confirm/reschedule link |
-| **What the human does** | Salon manager approves the message templates once; customers can opt out; rescheduling is done by staff |
-| **Success** | Lost-slot rate from 12.3% to < 9%; rebooking within 10 weeks up 10 points |
-| **Why AI and not a fixed template** | Templates feel robotic; personal details (dog name, last service, groomer) make people reply. The decision logic stays a simple rule, not a black box |
-
-## UC3 Groom report card for owners
+## M1 Fill every slot (biggest € lever)
 
 | | |
 |---|---|
-| **Problem** | Owners want to know how their dog was; groomers notice things (matting, red skin, nervousness) but have no time to write them down |
-| **What the AI does** | Groomer speaks 20 seconds into the phone or ticks 5 boxes; the AI turns it into a friendly report card with care tips and the recommended next visit |
-| **What the human does** | Groomer checks and sends. Anything health-related is phrased as "please ask your vet", never a diagnosis |
-| **Success** | ≥ 60% of grooms get a report card; Google review rating up; more rebookings |
+| **Problem** | ≈ €260k/year lost to empty slots; reminders sent by hand for only 36% of bookings; 37% of customers lapse |
+| **What the AI does** | **(a) No-show risk score** for every booking: an explainable logistic regression (new customer, lead time, channel, past no-shows, reminder). In the test months the 20% riskiest bookings no-show **13.5%** vs **6.2%** for the safest half ([model report](../models/no_show_model_report.md)). **(b) Smart reminders:** high-risk bookings get an extra reminder with one-tap confirm; the message is written by the LLM in the customer's language with the dog's name and service. **(c) Waitlist fill:** no confirmation by 18:00 the day before → the slot is offered to the waitlist / customers due for their next cut. **(d) Win-back:** customers not seen for 12+ weeks get a personal "Bruno is due for a cut" message |
+| **Human in the loop** | Salon manager sees the risk list and can override; no customer is refused or charged because of a score; opt-in for WhatsApp/SMS (UWG §7, GDPR) |
+| **Success** | Lost slots 12.7% → **< 9%**; 10% of lapsed customers return |
+| **Value (estimate)** | ≈ **€120k/year** (see `cost_analysis.md`) |
 
-## Why these fit a 10-salon, ~55-person company
+## M2 24/7 booking assistant on WhatsApp, Instagram, email ⭐ (Round 1 POC)
 
-- **Small investment**: tens of euros per month in AI calls, no new IT system (see `cost_analysis.md`).
-- **No IT department needed**: n8n + WhatsApp/email + Google Sheets can be run by the one "IT person" at head office, with a freelancer for setup.
-- **Human in the loop everywhere**: nothing goes to a customer without a person seeing it. This is what makes Chleo trust it.
-- **Same pattern three times** (message in → AI draft → person approves), so staff learn it once.
-- **Directly tied to the two real constraints**: groomer time is scarce, and empty slots can't be sold again.
+| | |
+|---|---|
+| **Problem** | 82% of messages are routine (booking, price, free slot?, reschedule); ≈ 4,100 staff hours/year; customers who write at 21:00 get an answer the next day, or book elsewhere |
+| **What the AI does** | Reads every message, understands the request (7 categories, breed, dog size, salon), **looks up real free slots in the booking calendar**, proposes up to 3 of them, suggests **one fitting add-on** (e.g. de-shedding for a Golden Retriever: a natural upsell, never pushy) and drafts the reply in German or English with real prices |
+| **Human in the loop** | **Pilot:** the AI proposes, the front desk confirms and books with one click. **After the pilot,** if the success criteria hold, simple bookings (known customer, free slot, no flags) are confirmed automatically, and the customer is told they are talking to an AI (AI Act Art. 50). Complaints, health questions, matted coats, anxious dogs and any invented price/slot always go to a person |
+| **Built as** | n8n workflow (`n8n/workflow.json`) + LangSmith test of 25 hand-labelled messages with 6 rule-based checks (`langsmith/`) |
+| **Success** | ≥ 85% correct category; **0 invented prices or slots**; ≥ 80% of drafts sent with small or no edits; median first reply < 5 min (24/7) |
+| **Value (estimate)** | ≈ **€70k/year** (staff time + more bookings + add-on revenue) |
 
-## Priority
-UC1 first (biggest volume, easiest to measure, feeds UC2 because reschedule requests are already sorted). UC2 in the pilot's second half. UC3 later, after the pilot proves staff trust the drafts.
+## M3 Smart staffing (attacks the groomer shortage)
+
+| | |
+|---|---|
+| **Problem** | Groomers are the scarcest resource (no state-recognised training, median pay ≈ €34k), yet their hours don't follow demand: Saturdays overflow, Tuesdays idle |
+| **What the AI does** | **Demand forecast** per salon, weekday and week (bookings, season, holidays, waitlist length) → **suggested shift plan** for the 34 groomers (many part-time), e.g. move 4 h from Tuesday to Saturday in Prenzlauer Berg; flags weeks where a salon needs a floater groomer from a neighbouring salon |
+| **Human in the loop** | Salon managers build the final rota; the AI only suggests. Works council (Betriebsrat) rules and working-time law stay with people. No individual performance scoring |
+| **Success** | Overbooked days 23% → < 10%; days under 70% busy 27% → < 15% |
+| **Value (estimate)** | ≈ **€35k/year** (more grooms in the same paid hours) |
+
+---
+
+## Why this fits a 10-salon, ~55-person company
+- **Small tools, one platform:** n8n + WhatsApp Business + Google Sheets/booking calendar + OpenAI. No ERP project, no IT department; one freelancer plus the ops lead.
+- **Cheap to run:** AI calls cost a few hundred euros a year; people's time is the real cost (`cost_analysis.md`).
+- **Explainable:** a simple risk model with visible weights, rule-based checks on every AI answer, and every call traced in LangSmith, so Chleo can see that it is not a black box.
+- **People decide:** managers own rotas, front desk owns bookings in the pilot, groomers own the dogs.
+
+## Order
+**M2 first** (fastest to build, the channel the other modules talk through, POC already working), **M1 second** (needs M2's WhatsApp channel for reminders and waitlist offers; biggest money), **M3 third** (needs a few months of clean booking data from M1/M2).
