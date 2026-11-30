@@ -177,8 +177,71 @@ connections = {
         [{"node": "Reply to caller", "type": "main", "index": 0}]]},
 }
 
+# Show the slots and upsell in the webhook answer too.
+for n in nodes:
+    if n["name"] == "Reply to caller":
+        n["parameters"]["responseBody"] = (
+            "={{ JSON.stringify({ category: $json.category, salon_id: $json.salon_id, proposed_slots: $json.proposed_slots, "
+            "upsell: $json.upsell, needs_human: $json.needs_human, check_notes: $json.check_notes, "
+            "status: $json.status, draft_reply: $json.draft_reply }) }}")
+
 wf = {"name": "Fellwerk - AI booking assistant (POC, Module 2)", "nodes": nodes, "connections": connections,
       "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
 (ROOT / "n8n").mkdir(exist_ok=True)
 (ROOT / "n8n/workflow.json").write_text(json.dumps(wf, indent=2, ensure_ascii=False), encoding="utf-8")
 print("wrote n8n/workflow.json with", len(nodes), "nodes")
+
+# ---------------------------------------------------------------------------
+# Demo variant: same flow and same Code nodes, but no Google/Gmail sign-in needed.
+# - the calendar is a Code node holding data/synthetic/free_slots.csv
+# - "save draft" and "alert" show their result in the run instead of writing to Sheets/Gmail
+# - the OpenAI key is read from the environment variable OPENAI_API_KEY (never stored in the file)
+import copy  # noqa: E402
+
+SLOTS = list(csv.DictReader(open(ROOT / "data/synthetic/free_slots.csv")))
+CAL_JS = ("// Demo booking calendar: the free slots from data/synthetic/free_slots.csv.\n"
+          "// In production this node reads the booking tool's API (or the Google Sheet in workflow.json).\n"
+          "const slots = " + json.dumps([{k: r[k] for k in ("salon_id", "weekday", "date", "start", "max_dog_size")} for r in SLOTS]) + ";\n"
+          "return slots.map(s => ({ json: s }));")
+SAVE_JS = ("// Demo: in workflow.json this row is appended to the 'drafts' Google Sheet (the front-desk queue).\n"
+           "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'front-desk queue (demo)' } }));")
+ALERT_JS = ("// Demo: in workflow.json this is a Gmail message to the salon manager.\n"
+            "return $input.all().map(i => ({ json: { to: 'salon manager', "
+            "subject: `Fellwerk: message needs a person (${i.json.category}, ${i.json.salon_id || 'salon unknown'})`, "
+            "why: i.json.check_notes, draft_not_sent: i.json.draft_reply } }));")
+
+demo_nodes = copy.deepcopy(nodes)
+for n in demo_nodes:
+    if n["name"] == "Get free slots":
+        n.update({"type": "n8n-nodes-base.code", "typeVersion": 2,
+                  "parameters": {"jsCode": CAL_JS, "mode": "runOnceForAllItems"}})
+        for k in ("credentials", "executeOnce", "alwaysOutputData"):
+            n.pop(k, None)
+    elif n["name"] == "Save draft to sheet":
+        n.update({"type": "n8n-nodes-base.code", "typeVersion": 2, "parameters": {"jsCode": SAVE_JS}})
+        n.pop("credentials", None)
+    elif n["name"] == "Alert salon manager (email)":
+        n.update({"type": "n8n-nodes-base.code", "typeVersion": 2, "parameters": {"jsCode": ALERT_JS}})
+        n.pop("credentials", None)
+    elif n["name"] == "AI booking assistant (OpenAI)":
+        n.pop("credentials", None)
+        p = n["parameters"]
+        p.pop("nodeCredentialType", None)
+        p["authentication"] = "none"
+        p["sendHeaders"] = True
+        p["headerParameters"] = {"parameters": [
+            {"name": "Authorization", "value": "=Bearer {{ $env.OPENAI_API_KEY }}"}]}
+    elif n["name"] == "Note":
+        n["parameters"]["content"] += ("\n\n**Demo version:** calendar = demo data, drafts and alerts are shown in the run "
+                                       "instead of Google Sheets / Gmail. OpenAI key comes from the OPENAI_API_KEY environment variable.")
+        n["parameters"]["height"] = 300
+    n["id"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "demo-" + n["name"]))
+
+demo = {"name": "Fellwerk - AI booking assistant (DEMO, no Google sign-in)", "nodes": demo_nodes,
+        "connections": connections, "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
+for n in demo["nodes"]:
+    if n["type"] == "n8n-nodes-base.webhook":
+        n["parameters"]["path"] = "fellwerk-enquiry-demo"
+        n["webhookId"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "fellwerk-webhook-demo"))
+(ROOT / "n8n/workflow_demo.json").write_text(json.dumps(demo, indent=2, ensure_ascii=False), encoding="utf-8")
+print("wrote n8n/workflow_demo.json with", len(demo_nodes), "nodes")

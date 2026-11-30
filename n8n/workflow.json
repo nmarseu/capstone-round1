@@ -73,7 +73,7 @@
           },
           "conditions": [
             {
-              "id": "b6a3d40a-4eff-46e6-9bcf-751a2a72ddbb",
+              "id": "0fb87a3b-acd3-4243-8e90-0b50f31f16f8",
               "leftValue": "={{ $json.is_empty }}",
               "rightValue": "",
               "operator": {
@@ -199,7 +199,7 @@
           },
           "conditions": [
             {
-              "id": "df13b61c-7b40-4020-8f99-223e1245998a",
+              "id": "318e417e-66fe-48ed-a01f-11b5698dff1b",
               "leftValue": "={{ $json.needs_human }}",
               "rightValue": "",
               "operator": {
@@ -248,7 +248,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ category: $json.category, needs_human: $json.needs_human, status: $json.status, draft_reply: $json.draft_reply }) }}",
+        "responseBody": "={{ JSON.stringify({ category: $json.category, salon_id: $json.salon_id, proposed_slots: $json.proposed_slots, upsell: $json.upsell, needs_human: $json.needs_human, check_notes: $json.check_notes, status: $json.status, draft_reply: $json.draft_reply }) }}",
         "options": {}
       },
       "id": "8a5b536e-4674-505d-928b-94fbcac1b159",
