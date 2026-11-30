@@ -43,21 +43,56 @@ def f(col: str, deriv: str = "none", kind: str = "nk") -> str:
     return f"[{DS}].[{deriv}:{col}:{kind}]"
 
 
+OBJ = "dashboard_data.csv_5F1E2D3C4B5A69788796A5B4C3D2E1F0"
+HYPER_NAME = "Data/Extracts/dashboard_data.hyper"
+
+
 def datasource_xml() -> str:
+    """Datasource in the Tableau 2024 object-model format, with a packaged Hyper extract
+    (Tableau Public only publishes workbooks whose data is an extract)."""
     cols = "".join(
         f"<column datatype='{dt}' name='{n}' ordinal='{i}' />" for i, (n, dt, *_r) in enumerate(COLUMNS))
-    meta = "".join(f"""
-          <metadata-record class='column'>
-            <remote-name>{n}</remote-name>
-            <remote-type>{rt}</remote-type>
-            <local-name>[{n}]</local-name>
+    cols_block = f"<columns character-set='UTF-8' header='yes' locale='en_US' separator=','>{cols}</columns>"
+    relation_attrs = "connection='textscan.fellwerk01' name='dashboard_data.csv' table='[dashboard_data#csv]' type='table'"
+    oid = f"<_.fcp.ObjectModelEncapsulateLegacy.true...object-id>[{OBJ}]</_.fcp.ObjectModelEncapsulateLegacy.true...object-id>"
+
+    def meta(parent: str, extract: bool) -> str:
+        out = []
+        for i, (n, dt, rt, role, _t) in enumerate(COLUMNS):
+            agg = "Sum" if role == "measure" else "Count"
+            fam = "<family>dashboard_data.csv</family>" if extract else ""
+            out.append(f"""
+            <metadata-record class='column'>
+              <remote-name>{n}</remote-name>
+              <remote-type>{rt}</remote-type>
+              <local-name>[{n}]</local-name>
+              <parent-name>[{parent}]</parent-name>
+              <remote-alias>{n}</remote-alias>
+              <ordinal>{i}</ordinal>{fam}
+              <local-type>{dt}</local-type>
+              <aggregation>{agg}</aggregation>
+              <contains-null>true</contains-null>
+              {oid}
+            </metadata-record>""")
+        return "".join(out)
+
+    capability = """
+          <metadata-record class='capability'>
+            <remote-name />
+            <remote-type>0</remote-type>
             <parent-name>[dashboard_data.csv]</parent-name>
-            <remote-alias>{n}</remote-alias>
-            <ordinal>{i}</ordinal>
-            <local-type>{dt}</local-type>
-            <aggregation>{'Sum' if role == 'measure' else 'Count'}</aggregation>
+            <remote-alias />
+            <aggregation>Count</aggregation>
             <contains-null>true</contains-null>
-          </metadata-record>""" for i, (n, dt, rt, role, _t) in enumerate(COLUMNS))
+            <attributes>
+              <attribute datatype='string' name='character-set'>&quot;UTF-8&quot;</attribute>
+              <attribute datatype='string' name='collation'>&quot;en_US&quot;</attribute>
+              <attribute datatype='string' name='field-delimiter'>&quot;,&quot;</attribute>
+              <attribute datatype='string' name='header-row'>&quot;true&quot;</attribute>
+              <attribute datatype='string' name='locale'>&quot;en_US&quot;</attribute>
+              <attribute datatype='string' name='single-char'>&quot;&quot;</attribute>
+            </attributes>
+          </metadata-record>"""
     top_cols = "".join(
         f"<column datatype='{dt}' name='[{n}]' role='{role}' type='{t}' />" for n, dt, _rt, role, t in COLUMNS)
     return f"""
@@ -68,15 +103,57 @@ def datasource_xml() -> str:
             <connection class='textscan' directory='Data/dashboard' filename='dashboard_data.csv' password='' server='' />
           </named-connection>
         </named-connections>
-        <relation connection='textscan.fellwerk01' name='dashboard_data.csv' table='[dashboard_data#csv]' type='table'>
-          <columns character-set='UTF-8' header='yes' locale='en_US' separator=','>{cols}</columns>
-        </relation>
-        <metadata-records>{meta}
+        <_.fcp.ObjectModelEncapsulateLegacy.false...relation {relation_attrs}>{cols_block}</_.fcp.ObjectModelEncapsulateLegacy.false...relation>
+        <_.fcp.ObjectModelEncapsulateLegacy.true...relation {relation_attrs}>{cols_block}</_.fcp.ObjectModelEncapsulateLegacy.true...relation>
+        <metadata-records>{capability}{meta("dashboard_data.csv", False)}
         </metadata-records>
       </connection>
       <aliases enabled='yes' />
       {top_cols}
+      <_.fcp.ObjectModelTableType.true...column caption='dashboard_data.csv' datatype='table' name='[__tableau_internal_object_id__].[{OBJ}]' role='measure' type='quantitative' />
+      <extract _.fcp.ObjectModelExtractV2.true...object-id='' _.fcp.VConnDownstreamExtractsWithWarnings.true...user-specific='false' count='-1' enabled='true' units='records'>
+        <connection access_mode='readonly' author-locale='en_US' class='hyper' dbname='{HYPER_NAME}' default-settings='hyper' schema='Extract' sslmode='' tablename='Extract' update-time='11/30/2026 04:30:00 PM' username='tableau_internal_user'>
+          <_.fcp.ObjectModelEncapsulateLegacy.false...relation name='Extract' table='[Extract].[Extract]' type='table' />
+          <_.fcp.ObjectModelEncapsulateLegacy.true...relation name='Extract' table='[Extract].[Extract]' type='table' />
+          <metadata-records>{meta("Extract", True)}
+          </metadata-records>
+        </connection>
+      </extract>
+      <layout _.fcp.SchemaViewerObjectModel.false...dim-percentage='0.5' _.fcp.SchemaViewerObjectModel.false...measure-percentage='0.4' dim-ordering='alphabetic' measure-ordering='alphabetic' show-structure='true' />
+      <_.fcp.ObjectModelEncapsulateLegacy.true...object-graph>
+        <objects>
+          <object caption='dashboard_data.csv' id='{OBJ}'>
+            <properties context=''>
+              <relation {relation_attrs}>{cols_block}</relation>
+            </properties>
+            <properties context='extract'>
+              <relation name='Extract' table='[Extract].[Extract]' type='table' />
+            </properties>
+          </object>
+        </objects>
+      </_.fcp.ObjectModelEncapsulateLegacy.true...object-graph>
     </datasource>"""
+
+
+def build_hyper(path: Path) -> None:
+    """Write the extract: schema Extract, table Extract, same columns as the CSV."""
+    import csv
+    from tableauhyperapi import (Connection, CreateMode, HyperProcess, Inserter, SqlType,
+                                 TableDefinition, TableName, Telemetry)
+    types = {"string": SqlType.text(), "integer": SqlType.big_int(), "real": SqlType.double()}
+    table = TableDefinition(TableName("Extract", "Extract"),
+                            [TableDefinition.Column(n, types[dt]) for n, dt, *_r in COLUMNS])
+    rows = []
+    for r in csv.DictReader(open(DATA, encoding="utf-8")):
+        rows.append([int(r[n]) if dt == "integer" else float(r[n]) if dt == "real" else r[n]
+                     for n, dt, *_r in COLUMNS])
+    with HyperProcess(Telemetry.DO_NOT_SEND_USAGE_DATA_TO_TABLEAU) as hp:
+        with Connection(hp.endpoint, str(path), CreateMode.CREATE_AND_REPLACE) as con:
+            con.catalog.create_schema("Extract")
+            con.catalog.create_table(table)
+            with Inserter(con, table) as ins:
+                ins.add_rows(rows)
+                ins.execute()
 
 
 def deps() -> str:
@@ -142,6 +219,7 @@ def worksheet_xml(name: str, chart: str, mark: str, orient: str, color: str) -> 
         <rows>{rows}</rows>
         <cols>{cols}</cols>
       </table>
+      <simple-id uuid='{{{str(uuid.uuid5(uuid.NAMESPACE_DNS, name)).upper()}}}' />
     </worksheet>"""
 
 
@@ -173,20 +251,75 @@ def dashboard_xml() -> str:
     return f"""
     <dashboard name='Fellwerk for Chleo'>
       <style />
-      <size maxheight='1000' maxwidth='1500' minheight='1000' minwidth='1500' />
+      <size maxheight='1000' maxwidth='1500' minheight='1000' minwidth='1500' sizing-mode='fixed' />
       <zones>
         <zone h='{H}' id='1' type-v2='layout-basic' w='{W}' x='0' y='0'>
           {''.join(z)}
         </zone>
       </zones>
+      <simple-id uuid='{{{str(uuid.uuid5(uuid.NAMESPACE_DNS, "dashboard")).upper()}}}' />
     </dashboard>"""
+
+
+CARDS = """
+      <cards>
+        <edge name='left'>
+          <strip size='160'>
+            <card type='pages' />
+            <card type='filters' />
+            <card type='marks' />
+          </strip>
+        </edge>
+        <edge name='top'>
+          <strip size='2147483647'>
+            <card type='columns' />
+          </strip>
+          <strip size='2147483647'>
+            <card type='rows' />
+          </strip>
+        </edge>
+      </cards>"""
+
+
+def windows_xml() -> str:
+    def sid(key: str) -> str:
+        return f"<simple-id uuid='{{{str(uuid.uuid5(uuid.NAMESPACE_DNS, 'win-' + key)).upper()}}}' />"
+    out = []
+    for s in SHEETS:
+        out.append(f"""
+    <window class='worksheet' name={quoteattr(s[0])}>{CARDS}
+      <viewpoint>
+        <zoom type='entire-view' />
+      </viewpoint>
+      {sid(s[0])}
+    </window>""")
+    vps = "".join(f"""
+        <viewpoint name={quoteattr(s[0])}>
+          <zoom type='entire-view' />
+        </viewpoint>""" for s in SHEETS)
+    out.append(f"""
+    <window class='dashboard' maximized='true' name='Fellwerk for Chleo'>
+      <viewpoints>{vps}
+      </viewpoints>
+      <active id='-1' />
+      {sid('dashboard')}
+    </window>""")
+    return "".join(out)
 
 
 def workbook_xml() -> str:
     sheets = "".join(worksheet_xml(*s) for s in SHEETS)
     return f"""<?xml version='1.0' encoding='utf-8' ?>
-<workbook original-version='18.1' source-build='2023.1.0 (20231.23.0310.1045)' source-platform='mac' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
-  <document-format-change-manifest />
+<workbook original-version='18.1' source-build='2024.2.1 (20242.24.0711.1636)' source-platform='mac' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
+  <document-format-change-manifest>
+    <_.fcp.ObjectModelEncapsulateLegacy.true...ObjectModelEncapsulateLegacy />
+    <_.fcp.ObjectModelExtractV2.true...ObjectModelExtractV2 />
+    <_.fcp.ObjectModelTableType.true...ObjectModelTableType />
+    <_.fcp.SchemaViewerObjectModel.true...SchemaViewerObjectModel />
+    <SheetIdentifierTracking />
+    <_.fcp.VConnDownstreamExtractsWithWarnings.true...VConnDownstreamExtractsWithWarnings />
+    <WindowsPersistSimpleIdentifiers />
+  </document-format-change-manifest>
   <preferences>
     <preference name='ui.encoding.shelf.height' value='24' />
     <preference name='ui.shelf.height' value='26' />
@@ -197,6 +330,8 @@ def workbook_xml() -> str:
   </worksheets>
   <dashboards>{dashboard_xml()}
   </dashboards>
+  <windows source-height='30'>{windows_xml()}
+  </windows>
 </workbook>
 """
 
@@ -205,9 +340,13 @@ def main() -> None:
     xml = workbook_xml()
     twb = ROOT / "dashboard" / "dashboard.twb"
     twb.write_text(xml, encoding="utf-8")
+    hyper = ROOT / "dashboard" / "dashboard_data.hyper"
+    build_hyper(hyper)
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("dashboard.twb", xml)
         z.write(DATA, "Data/dashboard/dashboard_data.csv")
+        z.write(hyper, HYPER_NAME)
+    hyper.unlink()
     print("wrote", OUT, "and", twb)
 
 

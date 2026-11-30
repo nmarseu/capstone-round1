@@ -5,3 +5,4 @@ langsmith>=0.2
 python-dotenv>=1.0
 scikit-learn>=1.4  # M1 no-show model
 matplotlib>=3.8   # only for scripts/render_dashboard_preview.py
+tableauhyperapi
