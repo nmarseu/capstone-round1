@@ -30,8 +30,12 @@ The workbook reads one tidy table, `dashboard/dashboard_data.csv` (built by `scr
 | 4 + KPI | **Messages by hour** (22% when salons are closed) | Customers want to book at 8:00 and 20:00; nobody answers. | M2 |
 | 5 | **Messages by channel** (WhatsApp and phone lead) | The booking assistant must live on WhatsApp first, then Instagram, web and email. | M2 |
 | 6 | **Registered dogs in Berlin** (111k → 131k, real) | Demand is growing; the problem is capacity, not customers. | context |
+| 7 | **POC checks passed** (30 test messages): 100% no invented prices, 100% real slots, 100% vet only for health, 100% flexible customer gets a quiet day first, 93% correct category | The fix works and is checked by rules, not by another AI. | M2 (+ M1, M3) |
+| 8 | **POC cost and speed:** €0.0003 and 2.7 s per message | Running the assistant costs almost nothing; people's time is the cost. | M2 |
 
 Coral marks the problem, teal marks proof that the fix works.
+
+**Round 2 changes (teacher feedback):** axis titles say what is measured (e.g. "% of groomer time booked") instead of the field names "item" and "value"; every bar label comes from a text column, so the no-show chart shows "6.2%" instead of "6.200"; charts 7–8 show the POC result from the LangSmith test (`langsmith/results_round2.csv`).
 
 ## Key insight
 **Fellwerk has a capacity problem, not a demand problem.** Empty slots (€260k), unanswered after-hours requests (22% of messages) and groomers rostered on the wrong days (Sat 96% vs Tue 76%) are three leaks of the same scarce resource. One AI operations layer with three small modules (fill every slot, 24/7 booking assistant, smart staffing) plugs them, with people approving every decision.

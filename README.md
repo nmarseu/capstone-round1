@@ -1,6 +1,6 @@
-# Fellwerk: an AI operations layer for a dog grooming chain (Capstone Round 1)
+# Fellwerk: an AI operations layer for a dog grooming chain (Capstone)
 
-Ironhack AI Consulting bootcamp capstone, Round 1. Client: **Chleo**, CEO, who thinks AI is "a black box".
+Ironhack AI Consulting bootcamp capstone. Client: **Chleo**, CEO, who thinks AI is "a black box".
 
 **Company (invented):** Fellwerk, a chain of **10 dog grooming salons** with head office in **Berlin** (5 Berlin salons + Potsdam, Hamburg, Leipzig, Munich, Cologne). **~55 people → Medium (50–250).**
 
@@ -13,14 +13,22 @@ Ironhack AI Consulting bootcamp capstone, Round 1. Client: **Chleo**, CEO, who t
 | Module | What it does | Value (est.) |
 |---|---|---|
 | **M1 Fill every slot** | Explainable no-show risk score → smart reminders with one-tap confirm → waitlist fill → win-back of lapsed customers | ≈ €111k/yr |
-| **M2 24/7 booking assistant** ⭐ *Round 1 POC* | On WhatsApp/Instagram/email: understands the request, proposes **real free slots** from the calendar and one fitting add-on, drafts the reply; front desk confirms | ≈ €91k/yr |
+| **M2 24/7 booking assistant** ⭐ *POC* | On WhatsApp/Instagram/email: understands the request, proposes **real free slots** from the calendar and one fitting add-on, drafts the reply; front desk confirms. **Round 2:** also steers flexible customers to quiet Tue/Wed slots (helps M3) and turns cancellations into waitlist offers (helps M1) | ≈ €91k/yr |
 | **M3 Smart staffing** | Demand forecast per salon and weekday → suggested groomer shifts; managers decide | ≈ €36k/yr |
 
-Total ≈ €238k/year at full run vs ≈ €16k/year running cost (build ≈ €33k). See [`cost_estimation/`](cost_estimation/).
+These are the only module values used in the repo (calculation in [`cost_analysis.md`](cost_estimation/cost_analysis.md)). Total ≈ €238k/year at full run vs ≈ €16k/year running cost (build ≈ €33k). See [`cost_estimation/`](cost_estimation/).
 
 **Dashboard for Chleo, live on Tableau Public:** https://public.tableau.com/app/profile/nicolo7730/viz/dashboard_17960523351470/FellwerkforChleo
 
 ![Dashboard in Tableau Public](dashboard/screenshots/tableau_real_opened.png)
+
+## Round 2: what changed after the feedback
+Full list with reasons: [`feedback/round1_decision.md`](feedback/round1_decision.md). In short, **we keep the use case** and:
+- **One n8n workflow for booking + staffing + waitlist:** flexible customers get the quietest days first (Tue/Wed), a cancellation frees the slot and drafts a waitlist offer, a vet is mentioned only for skin, wounds or illness ([`n8n/`](n8n/workflow_documentation.md)).
+- **Production version running** on the bootcamp n8n with Google Sheets + Gmail ([run record](n8n/workflow_documentation.md#tested-the-production-version-runs-round-2)).
+- **LangSmith test: 30 messages, 11 rule-based checks.** Correct category 84% → **93%**, invented slots 1 → **0**, vet mentions without a health reason 3 → **0**, flexible customer gets a quiet day first **100%**, input tokens per message halved ([before/after](langsmith/README.md#round-2-results)).
+- **Dashboard:** readable axis titles, "6.2%" instead of "6.200", and two teal panels with the POC result.
+- **One set of module values** everywhere, and a [salon-owner call script](research/salon_owner_calls.md) that checks the biggest risk first (booking tool without a free-slot export).
 
 ## Where to find each part
 | # | Deliverable | File |
@@ -29,15 +37,16 @@ Total ≈ €238k/year at full run vs ≈ €16k/year running cost (build ≈ �
 | 1 | Data, labelled real / synthetic / estimate | [`data/`](data/) (see table below) |
 | 2 | Opportunities & risks | [`research/opportunities_risks.md`](research/opportunities_risks.md) |
 | 3 | 3 use cases (= the 3 modules) + why they fit a medium company | [`research/use_cases.md`](research/use_cases.md) |
+| 3 | Salon-owner call script (real numbers, booking-tool API risk) | [`research/salon_owner_calls.md`](research/salon_owner_calls.md) |
 | 3 | No-show risk model (M1), explainable, tested on held-out months | [`scripts/no_show_model.py`](scripts/no_show_model.py), [`models/no_show_model_report.md`](models/no_show_model_report.md) |
-| 4 | Tableau dashboard (6 KPIs + 6 charts for Chleo), **[live on Tableau Public](https://public.tableau.com/app/profile/nicolo7730/viz/dashboard_17960523351470/FellwerkforChleo)** | [`dashboard/dashboard.twbx`](dashboard/dashboard.twbx), [real screenshot](dashboard/screenshots/tableau_real_opened.png) |
+| 4 | Tableau dashboard (6 KPIs + 6 problem charts + 2 POC panels for Chleo), **[live on Tableau Public](https://public.tableau.com/app/profile/nicolo7730/viz/dashboard_17960523351470/FellwerkforChleo)** | [`dashboard/dashboard.twbx`](dashboard/dashboard.twbx), [real screenshot](dashboard/screenshots/tableau_real_opened.png) |
 | 4 | Dashboard documentation | [`dashboard/dashboard_documentation.md`](dashboard/dashboard_documentation.md) |
-| 5 | n8n workflow (M2 booking assistant), **run on the bootcamp n8n on 30 Nov** ([screenshot](n8n/screenshots/01_bootcamp_n8n_run_green.png)) | [`n8n/workflow.json`](n8n/workflow.json) (production), [`n8n/workflow_demo.json`](n8n/workflow_demo.json) (runs with only an OpenAI credential) |
+| 5 | n8n workflow: booking assistant + staffing + waitlist in one flow, **production version (Google Sheets + Gmail) run on the bootcamp n8n** | [`n8n/workflow.json`](n8n/workflow.json) (production), [`n8n/workflow_demo.json`](n8n/workflow_demo.json) (same flow, only an OpenAI credential) |
 | 5 | Workflow documentation (every node) | [`n8n/workflow_documentation.md`](n8n/workflow_documentation.md) |
-| 6 | LangSmith test dataset (25 labelled messages), eval script with 6 rule-based checks, traces | [`langsmith/`](langsmith/) |
+| 6 | LangSmith test dataset (30 labelled messages), eval script with 11 rule-based checks, traces, Round 1 vs Round 2 | [`langsmith/`](langsmith/) |
 | 7 | Cost estimate with sources | [`cost_estimation/cost_analysis.md`](cost_estimation/cost_analysis.md) |
 | 7 | Timeline: prototype, pilot, rollout | [`cost_estimation/timeline_estimate.md`](cost_estimation/timeline_estimate.md) |
-| 8 | Round 1 decision (after feedback) | [`feedback/`](feedback/) |
+| 8 | Round 1 decision: keep / change / why | [`feedback/round1_decision.md`](feedback/round1_decision.md) |
 
 ## Data
 | File | Content | Label |
@@ -48,9 +57,11 @@ Total ≈ €238k/year at full run vs ≈ €16k/year running cost (build ≈ �
 | `data/synthetic/price_list.csv` | Services × dog size: price and duration | **estimate** |
 | `data/synthetic/appointments.csv` | 32,215 appointments (Dec 2025–Nov 2026) | synthetic |
 | `data/synthetic/free_slots.csv` | Free calendar slots 1–5 Dec 2026 (booking assistant demo) | synthetic |
+| `data/synthetic/weekday_load.csv` | % of groomer time booked per salon and weekday (M3 signal for the assistant) | synthetic (from appointments) |
+| `data/synthetic/waitlist.csv` | 40 customers waiting for an earlier slot (M1) | synthetic |
 | `data/synthetic/no_show_risk_test.csv` | Test-month bookings with risk score | synthetic + model output |
 | `data/synthetic/inbound_messages.csv` | 49,317 customer messages/calls | synthetic |
-| `data/synthetic/enquiry_test_set.csv` | 25 hand-written, hand-labelled customer messages | synthetic |
+| `data/synthetic/enquiry_test_set.csv` | 30 hand-written, hand-labelled customer messages | synthetic |
 
 No real customer or company data is used. Synthetic data is reproducible (`scripts/generate_synthetic_data.py`, fixed seed) and every assumption is a named constant there.
 
@@ -62,11 +73,12 @@ cp .env.example .env                      # add your own keys, never commit .env
 
 python scripts/generate_synthetic_data.py # rebuild data/synthetic/
 python scripts/no_show_model.py           # M1 risk model + report
+python scripts/build_m3_inputs.py         # weekday load + waitlist for the assistant
 python scripts/build_dashboard_data.py    # rebuild dashboard/dashboard_data.csv
 python scripts/build_tableau_workbook.py  # rebuild dashboard/dashboard.twbx
 python scripts/build_n8n_workflow.py      # rebuild n8n/workflow.json (same prompt as below)
 python scripts/enquiry_assistant.py       # one test call to the booking assistant
-python langsmith/run_langsmith_eval.py    # 25-message test, traced in LangSmith
+python langsmith/run_langsmith_eval.py    # 30-message test, traced in LangSmith
 ```
 
 ## Principles
