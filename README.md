@@ -28,7 +28,11 @@ Full list with reasons: [`feedback/round1_decision.md`](feedback/round1_decision
 - **Production version running** on the bootcamp n8n with Google Sheets + Gmail ([run record](n8n/workflow_documentation.md#tested-the-production-version-runs-round-2)).
 - **LangSmith test: 30 messages, 11 rule-based checks.** Correct category 84% → **93%**, invented slots 1 → **0**, vet mentions without a health reason 3 → **0**, flexible customer gets a quiet day first **100%**, input tokens per message halved ([before/after](langsmith/README.md#round-2-results)).
 - **M3 staffing plan from our bookings:** every Monday the workflow moves each salon's paid groomer hours to the days customers book (all salons: −24 h Wed, −13 h Tue, +32 h Sat), saves the plan to the sheet and emails it to the managers ([`scripts/staffing_plan.py`](scripts/staffing_plan.py)).
-- **Dashboard:** readable axis titles, "6.2%" instead of "6.200", and two teal panels with the POC result.
+- **Rota by name:** the same Monday run turns the plan into who works which day, from a table of 38 fictional groomers (days per week, skills, day off); floater hours become an "open shift".
+- **Dog database + rebooking reminders (M1):** 7,456 dogs; every morning the workflow drafts a reminder for dogs last groomed four weeks ago (with consent, nothing booked), with two quiet-day slots ([`scripts/rebooking_reminders.py`](scripts/rebooking_reminders.py)).
+- **Error paths:** empty or unclear messages, an unreachable calendar, an OpenAI failure or a booking request without salon or dog go to an `error_log` tab and the manager, never lost.
+- **Booking landing page:** [`docs/index.html`](docs/index.html): pick a salon, your dog and a real free slot; the form goes to the same n8n assistant.
+- **Dashboard:** readable axis titles, "6.2%" instead of "6.200", two teal panels with the POC result, and three staffing charts: hours to move (9), a busy-day heatmap before vs with the plan (10) and the rota by name (11).
 - **One set of module values** everywhere, and a [salon-owner call script](research/salon_owner_calls.md) that checks the biggest risk first (booking tool without a free-slot export).
 
 ## Where to find each part
@@ -61,6 +65,9 @@ Full list with reasons: [`feedback/round1_decision.md`](feedback/round1_decision
 | `data/synthetic/weekday_load.csv` | % of groomer time booked per salon and weekday (M3 signal for the assistant) | synthetic (from appointments) |
 | `data/synthetic/waitlist.csv` | 40 customers waiting for an earlier slot (M1) | synthetic |
 | `data/synthetic/recent_demand.csv`, `staffing_plan.csv` | Booked groomer hours per salon and weekday (last 8 weeks) and the suggested shift plan (M3) | synthetic + rule-based |
+| `data/synthetic/employees.csv`, `rota.csv` | 38 fictional groomers (days per week, skills, day off) and the rota by name for the week of 7 Dec (M3) | synthetic + rule-based |
+| `data/synthetic/dogs.csv` | 7,456 dogs, one per customer: name, owner, breed, salon, last visit, usual interval, consent, next booking (M1) | synthetic (from appointments) |
+| `data/synthetic/reminders_2026-12-01.csv` | The 36 rebooking reminder drafts for 1 Dec 2026 (M1) | synthetic + rule-based |
 | `data/synthetic/no_show_risk_test.csv` | Test-month bookings with risk score | synthetic + model output |
 | `data/synthetic/inbound_messages.csv` | 49,317 customer messages/calls | synthetic |
 | `data/synthetic/enquiry_test_set.csv` | 30 hand-written, hand-labelled customer messages | synthetic |
@@ -76,7 +83,10 @@ cp .env.example .env                      # add your own keys, never commit .env
 python scripts/generate_synthetic_data.py # rebuild data/synthetic/
 python scripts/no_show_model.py           # M1 risk model + report
 python scripts/build_m3_inputs.py         # weekday load + waitlist for the assistant
-python scripts/staffing_plan.py           # M3 weekly shift suggestion per salon
+python scripts/build_dogs_and_staff.py    # dog database + fictional employees
+python scripts/staffing_plan.py           # M3 weekly shift suggestion per salon + rota by name
+python scripts/rebooking_reminders.py 2026-12-01  # M1 reminder drafts for one day
+python scripts/build_landing_page.py      # docs/data.json for the booking landing page
 python scripts/build_dashboard_data.py    # rebuild dashboard/dashboard_data.csv
 python scripts/build_tableau_workbook.py  # rebuild dashboard/dashboard.twbx
 python scripts/build_n8n_workflow.py      # rebuild n8n/workflow.json (same prompt as below)

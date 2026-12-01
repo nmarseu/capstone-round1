@@ -8,6 +8,10 @@
 - **M1 waitlist:** "cancel tomorrow's 9am" **frees that slot** and drafts an offer for the first matching person on the waitlist (same salon, fitting day, oldest first), saved in the `waitlist_offers` tab.
 - **Vet rule:** a vet is mentioned only for skin, wounds or illness. Matted, anxious and first-time dogs are groomer work.
 - **M3 weekly staffing plan (second trigger, every Monday 7:00):** reads the last 8 weeks of bookings per salon and weekday (`recent_demand` tab), keeps each salon's paid groomer hours, moves them to the days customers book (e.g. *5 h Wed → Sat*), flags salons that need a floater groomer, saves the plan to the `staffing_plan` tab and emails it to the managers. Same rule as [`scripts/staffing_plan.py`](../scripts/staffing_plan.py) (checked: identical output for all 50 salon-days). Suggestion only: managers build the rota.
+- **M3 rota by name (same Monday run):** the plan becomes *who works which day* from the `employees` tab (38 fictional groomers: days per week, skills, a day they never work). Busiest day first, shifts go to whoever has the most days left; each day keeps a large-dog groomer; floater hours become an "open shift" on the busiest days. Saved to the `rota` tab and added to the email, e.g. *Sat: Greta, Fabian, Zoe, Ali (4 × 8.75 h) + open shift 8 h*.
+- **M1 rebooking reminders (third trigger, every day 8:00):** dogs whose last visit was **four weeks ago** (`dogs` tab, 7,456 dogs), with reminder consent and nothing booked yet, get a reminder draft in the owner's language with two free slots that fit the dog's size, quietest day first. Template text, no AI. Saved to the `reminders` tab for the front desk to send (36 drafts on 1 Dec).
+- **Error paths:** an empty or one-word message, an unreachable calendar, an OpenAI failure, or a booking request without salon or dog → a row in the `error_log` tab (what was missing, what happens next) + the manager alert. A booking request with missing info still gets a draft, and the draft must ask for the missing piece (otherwise it is flagged).
+- **Booking landing page:** [`docs/index.html`](../docs/index.html) (GitHub Pages). Customers pick a salon, their dog and a real free slot (quiet days marked); the form posts to the same webhook, so it goes through the same assistant and checks.
 
 **Pilot rule: nothing is booked, cancelled or sent automatically.** Code does the deterministic parts (find the salon, rank slots, checks, waitlist match); the AI only understands the message and writes the draft.
 
@@ -29,10 +33,10 @@ New message (webhook) → Get free slots → Get weekday load → Get waitlist �
 | 3 | **Get weekday load** | Google Sheets, tab `weekday_load` (runs once) | **M3 signal:** % of groomer time booked per salon and weekday (`data/synthetic/weekday_load.csv`, built by `scripts/build_m3_inputs.py`). |
 | 4 | **Get waitlist** | Google Sheets, tab `waitlist` (runs once) | **M1:** customers waiting for an earlier slot (salon, dog, preferred days, language, date added). |
 | 5 | **Prepare message** | Code | Finds the salon (customer record or words like "Kreuzberg", "Köln"), keeps **only that salon's slots** ranked **quietest day first** with a "quiet/busy day" tag, and builds the system prompt (rules + price list + salons + these slots). |
-| 6 | **Empty message?** | IF | Empty text (sticker, voice note) skips the AI and goes to manual handling. |
+| 6 | **Input problem?** | IF | Empty or one-word text (sticker, voice note), or the calendar could not be read: skips the AI, goes to manual handling and the error log. |
 | 7 | **AI booking assistant (OpenAI)** | HTTP Request → `gpt-4o-mini`, JSON mode, temperature 0.2 | Returns category, breed, size, dog name, salon, language, **requested_day** (weekday or "flexible"), **proposed_slots**, **cancelled_date/time**, upsell, `needs_human` and the draft. Retries once; on error it uses the error output. |
 | 8 | **Parse + checks + staffing + waitlist** | Code | **Rule checks, not AI grading AI:** unknown category; € amount not on the price list; slot not in the calendar; draft says booked/confirmed/cancelled; draft says "no slots" although the salon has some; vet mentioned without a health reason. **M3:** a flexible customer's slots are re-ordered quietest day first. **M1:** a cancellation with a time becomes a freed slot, matched to the waitlist, with a drafted offer. |
-| 9 | **Fallback: manual handling** | Code | AI failed or message empty: the message is still saved, status "MANUAL – no AI draft". **No message is ever lost.** |
+| 9 | **Fallback: manual handling** | Code | AI failed or input problem: the message is still saved, status "MANUAL – no AI draft", `error_type` set. **No message is ever lost.** |
 | 10 | **Save draft to sheet** | Google Sheets, append to `drafts` | One row per message: the front desk's queue, plus the demand log (`requested_day`) for M3. |
 | 11 | **Slot freed?** | IF | True when a cancellation freed a slot. |
 | 12 | **Waitlist offer row (M1)** | Code | Picks the columns for the waitlist tab. |
@@ -44,7 +48,17 @@ New message (webhook) → Get free slots → Get weekday load → Get waitlist �
 | 18 | **Get recent demand** | Sheet tab `recent_demand` | Booked groomer hours per salon and weekday, last 8 weeks, plus groomer FTE and grooming tables. |
 | 19 | **Staffing plan (M3)** | Code | Same paid hours, spread by demand in whole hours (min 7.5 h, max tables × 10 h a day); moves like "3 h Tue → Sat"; floater flag when demand needs more than the paid hours at 85% busy. |
 | 20 | **Save staffing plan** | Sheet, append to `staffing_plan` | One row per salon and weekday: booked hours, current and suggested hours, busy % before/after, moves. |
-| 21 | **Email staffing plan** | Gmail (once) | One email with the moves for all 10 salons. |
+| 21 | **Email staffing plan** | Gmail (once) | One email with the moves and the rota by name for all 10 salons. |
+| 22 | **Get employees** | Sheet tab `employees` | Groomers per salon: days per week, contract hours, skills, a day they never work. |
+| 23 | **Rota by name (M3)** | Code | Plan → names per day (same rule as `rota_salon()` in `scripts/staffing_plan.py`). |
+| 24 | **Save rota** | Sheet, append to `rota` | One row per groomer: hours on Tue…Sat ("off" on free days), planned vs contract hours; plus an "open shift" row where a floater is needed. |
+| 25 | **Error or missing info?** | IF | True when the message had an input problem, the AI failed, or a booking request missed salon or dog. |
+| 26 | **Error log row** / **Save to error log** | Code + Sheet, append to `error_log` | Time, channel, error type, what was missing, the message, contact and what happens next. |
+| 27 | **Every day 8:00** → **Settings (daily)** | Schedule trigger + Set | Starts the reminders; `run_date` (today) can be changed for a demo. |
+| 28 | **Get dogs due** | Sheet tab `dogs`, filtered to `last_visit` = 28 days ago | The dog database: one row per dog (name, owner, breed, size, salon, last visit, usual interval, favourite weekday, channel, consent, next booking). |
+| 29 | **Get free slots (daily)** / **Get weekday load (daily)** | Sheet tabs | Same calendar and weekday load as the booking branch. |
+| 30 | **Rebooking reminders (M1)** | Code | Same rule as [`scripts/rebooking_reminders.py`](../scripts/rebooking_reminders.py) (checked on 3 days: identical drafts). |
+| 31 | **Save reminders** | Sheet, append to `reminders` | One draft per dog: offered slots, text, channel, status "DRAFT – front desk sends". |
 | — | Sticky notes | Note | Explain the flow inside n8n. |
 
 ## Set-up (≈ 10 minutes)
@@ -63,8 +77,8 @@ Expected: category `booking_request`, salon `POT-01`, requested day `flexible`, 
 ### Set-up without Google sign-in in n8n (bootcamp server)
 The bootcamp n8n has no "Sign in with Google" for Sheets and Gmail. [`workflow_appsscript.json`](workflow_appsscript.json) is the same flow with one extra **Settings** node; the five Sheets nodes and the Gmail node are HTTP calls to a Google Apps Script web app bound to the sheet:
 1. In the Google Sheet: *Extensions → Apps Script*, paste [`apps_script_sheet_api.gs`](apps_script_sheet_api.gs), save; *Deploy → New deployment → Web app*, execute as **Me**, access **Anyone**; authorize; copy the web app URL.
-2. In n8n: import `workflow_appsscript.json`, paste the URL into **Settings**, pick the OpenAI credential, save, activate.
-The script can only read the three input tabs, append to `drafts` / `waitlist_offers`, and send the alert to the sheet owner's Gmail; customer text is never written as a formula.
+2. In n8n: import `workflow_appsscript.json`, paste the URL into **Settings**, **Settings (weekly)** and **Settings (daily)**, pick the OpenAI credential, save, activate.
+The script can only read the input tabs (`free_slots`, `weekday_load`, `waitlist`, `recent_demand`, `dogs`, `employees`, optionally filtered by one column), append to the output tabs (`drafts`, `waitlist_offers`, `staffing_plan`, `rota`, `reminders`, `error_log`), refill `dogs` / `employees` from this repository's CSV, and send the alert to the sheet owner's Gmail; customer text is never written as a formula.
 
 ## Why it is built this way
 - **Human in the loop:** the workflow ends at a draft, also for cancellations and waitlist offers. There is no "book" or "send" node on purpose for the pilot. After the pilot, a "confirm simple bookings" branch can be added for unflagged messages from known customers.
@@ -84,8 +98,8 @@ Run on the Ironhack bootcamp n8n with [`workflow_appsscript.json`](workflow_apps
 
 Each run took ≈ 14 s (Apps Script calls ≈ 2 s each; the AI call ≈ 3 s) and ≈ 1,400–1,700 input tokens.
 
-**Weekly staffing branch (M3), same day.** Started with *Execute workflow → Every Monday 7:00*. It read 50 rows from `recent_demand` (8 weeks of bookings) and wrote **50 rows to the `staffing_plan` tab** for the week of 2026-12-07, identical to `scripts/staffing_plan.py`. Examples: Prenzlauer Berg *5 h Wed → Sat; 2 h Thu → Fri; 1 h Tue → Fri*, floater +16 h/week; Munich *5 h Wed → Fri*, Friday busy 115% → 87%. One email with the plan went to the manager.
-*What went wrong first:* the append node sent all 50 rows at once and Apps Script kept only 12. Fix: the append nodes now send one row at a time (*Batching: 1 item, 300 ms*); the second run wrote all 50.
+**Weekly staffing branch (M3), same day.** Started with *Execute workflow → Every Monday 7:00*. It read 50 rows from `recent_demand` (8 weeks of bookings) and wrote **50 rows to the `staffing_plan` tab** for the week of 2026-12-07, identical to `scripts/staffing_plan.py`. Examples: Prenzlauer Berg *5 h Wed → Sat; 2 h Thu → Fri; 1 h Tue → Fri*, floater +16 h/week; Munich *5 h Wed → Fri*, Friday busy 115% → 87%. The plan email is sent once per run (Gmail node).
+*What went wrong first:* the append node sent all 50 rows at once and Apps Script kept only 12. Fix: the second run sent one row at a time (*Batching: 1 item, 300 ms*) and wrote all 50. Since then the plan, rota and reminder rows go in **one call** (`append_rows`, with a lock in the Apps Script), which is faster and cannot drop rows.
 
 Screenshots: [`screenshots/02_production_run_green.png`](screenshots/02_production_run_green.png) (n8n run) and [`screenshots/03_gmail_alert.png`](screenshots/03_gmail_alert.png) (Gmail alert). The rows the run wrote to the Google Sheet are copied in the run record.
 

@@ -1,7 +1,9 @@
 """Build dashboard/dashboard.twbx from dashboard/dashboard_data.csv.
 
 A .twbx is a zip with the workbook XML (.twb) and the data file inside.
-The workbook has 10 worksheets (one per metric) and one dashboard for Chleo.
+The workbook has 12 worksheets (one per metric) and one dashboard for Chleo.
+Round 2 additions: chart 10 heatmap (busy % per salon and weekday, before / with the staffing plan) and
+chart 11 rota by name for one salon (who works which day, hours per shift).
 Round 2: readable axis titles (no more "item"/"value"), bar labels from the `label` column
 ("6.2%" instead of "6.200"), and two teal POC panels (test results, cost and speed per message).
 Open it in Tableau Desktop or Tableau Public to edit the layout or publish.
@@ -26,6 +28,7 @@ COLUMNS = [  # name, tableau datatype, remote-type, role, type
     ("value", "real", 5, "measure", "quantitative"),
     ("unit", "string", 129, "dimension", "nominal"),
     ("label", "string", 129, "dimension", "nominal"),
+    ("series", "string", 129, "dimension", "nominal"),
     ("data_label", "string", 129, "dimension", "nominal"),
     ("source", "string", 129, "dimension", "nominal"),
 ]
@@ -48,7 +51,12 @@ SHEETS = [
     ("8. POC: cost and speed per message", "poc_kpi", "Text", "text", TEAL, ""),
     ("9. Staffing plan: move groomer hours to the days customers book", "staffing_moves", "Bar", "vertical", TEAL,
      "Groomer hours per week, all salons (same paid hours)"),
+    ("10. How busy each salon is per day: before and with the staffing plan (over 100% = overbooked)",
+     "staffing_heatmap", "Square", "heat", CORAL, ""),
+    ("11. Rota by name: Prenzlauer Berg, week of 7 Dec (hours per shift, suggestion)", "rota", "Square", "grid", TEAL, ""),
 ]
+# continuous colour ranges for the two grid charts (light = fine, strong = busy / long shift)
+GRID_COLORS = {"heat": ("#F4F1EC", CORAL), "grid": ("#E3F1EF", TEAL)}
 
 
 def f(col: str, deriv: str = "none", kind: str = "nk") -> str:
@@ -171,12 +179,14 @@ def build_hyper(path: Path) -> None:
 def deps() -> str:
     c = {n: (dt, role, t) for n, dt, _rt, role, t in COLUMNS}
     out = [f"<column datatype='{c[n][0]}' name='[{n}]' role='{c[n][1]}' type='{c[n][2]}' />"
-           for n in ("chart", "item", "label", "sort_order", "unit", "value")]
+           for n in ("chart", "item", "label", "series", "sort_order", "unit", "value")]
     out += [
         "<column-instance column='[chart]' derivation='None' name='[none:chart:nk]' pivot='key' type='nominal' />",
         "<column-instance column='[item]' derivation='None' name='[none:item:nk]' pivot='key' type='nominal' />",
         "<column-instance column='[label]' derivation='None' name='[none:label:nk]' pivot='key' type='nominal' />",
+        "<column-instance column='[series]' derivation='None' name='[none:series:nk]' pivot='key' type='nominal' />",
         "<column-instance column='[sort_order]' derivation='Sum' name='[sum:sort_order:qk]' pivot='key' type='quantitative' />",
+        "<column-instance column='[sort_order]' derivation='Min' name='[min:sort_order:qk]' pivot='key' type='quantitative' />",
         "<column-instance column='[unit]' derivation='None' name='[none:unit:nk]' pivot='key' type='nominal' />",
         "<column-instance column='[value]' derivation='Sum' name='[sum:value:qk]' pivot='key' type='quantitative' />",
     ]
@@ -185,7 +195,11 @@ def deps() -> str:
 
 def worksheet_xml(name: str, chart: str, mark: str, orient: str, color: str, axis_title: str) -> str:
     item, value, label = f("item"), f("value", "sum", "qk"), f("label")
-    if orient == "text":
+    if orient in ("heat", "grid"):  # rows = salon / employee, columns = (phase,) weekday, colour = value
+        rows = item
+        cols = f"({f('unit')} / {f('series')})" if orient == "heat" else f("series")
+        value_scope, item_scope = "", "rows"
+    elif orient == "text":
         rows, cols = item, ""
         value_scope, item_scope = "", "rows"
     elif orient == "horizontal":
@@ -200,6 +214,23 @@ def worksheet_xml(name: str, chart: str, mark: str, orient: str, color: str, axi
     table_style = (f"<style>{axis_rule}<style-rule element='worksheet'>"
                    f"<format attr='display-field-labels' scope='{item_scope}' value='false' /></style-rule></style>")
     member = escape(f'"{chart}"', {'"': "&quot;"})
+    if orient in ("heat", "grid"):
+        lo, hi = GRID_COLORS[orient]
+        encodings = f"<color column='{value}' /><text column='{label}' />"
+        mark_style = (f"<style-rule element='mark'><encoding attr='color' field='{value}' type='custom-interpolated'>"
+                      f"<color-palette custom='true' name='' type='ordered-sequential'><color>{lo}</color><color>{hi}</color>"
+                      f"</color-palette></encoding></style-rule>")
+        pane_style = "<format attr='mark-labels-show' value='true' />"
+        # MIN(sort_order) sorts rows and weekday columns correctly even when people work different numbers of days
+        series_sort = f"<sort class='computed' column='{f('series')}' direction='ASC' using='{f('sort_order', 'min', 'qk')}' />"
+        item_using = f('sort_order', 'min', 'qk')
+    else:
+        encodings = f"<text column='{label}' />"
+        mark_style = ""
+        pane_style = f"<format attr='mark-labels-show' value='true' />\n                <format attr='mark-color' value='{color}' />"
+        series_sort = ""
+        item_using = f("sort_order", "sum", "qk")
+    table_style = table_style.replace("<style>", "<style>" + mark_style, 1)
     return f"""
     <worksheet name={quoteattr(name)}>
       <table>
@@ -213,7 +244,8 @@ def worksheet_xml(name: str, chart: str, mark: str, orient: str, color: str, axi
           <filter class='categorical' column='{f("chart")}'>
             <groupfilter function='member' level='[none:chart:nk]' member='{member}' user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate' />
           </filter>
-          <sort class='computed' column='{item}' direction='ASC' using='{f("sort_order", "sum", "qk")}' />
+          <sort class='computed' column='{item}' direction='ASC' using='{item_using}' />
+          {series_sort}
           <slices>
             <column>{f("chart")}</column>
           </slices>
@@ -227,12 +259,11 @@ def worksheet_xml(name: str, chart: str, mark: str, orient: str, color: str, axi
             </view>
             <mark class='{mark}' />
             <encodings>
-              <text column='{label}' />
+              {encodings}
             </encodings>
             <style>
               <style-rule element='mark'>
-                <format attr='mark-labels-show' value='true' />
-                <format attr='mark-color' value='{color}' />
+                {pane_style}
               </style-rule>
             </style>
           </pane>
@@ -253,30 +284,33 @@ def dashboard_xml() -> str:
         return (f"<zone h='{h}' id='{next(zid)}' type-v2='text' w='{W}' x='0' y='{y}'>"
                 f"<formatted-text>{runs}</formatted-text></zone>")
 
-    z.append(text(0, 5600,
+    z.append(text(0, 4300,
         "<run bold='true' fontsize='18'>Fellwerk: demand is growing, our capacity leaks away</run>"
         "<run>&#10;</run><run fontsize='10'>10 salons, Dec 2025 to Nov 2026. Coral = the problem, teal = proof that the fix works. "
-        "AI operations layer: M1 fill every slot (charts 1-2), M2 24/7 booking assistant (4-5, 7-8), M3 smart staffing (3, 9).</run>"))
-    z.append(f"<zone h='13000' id='{next(zid)}' name={quoteattr(SHEETS[0][0])} w='{W}' x='0' y='5600' />")
-    row_y, row_h = [18600, 45600], 27000
+        "AI operations layer: M1 fill every slot (charts 1-2), M2 24/7 booking assistant (4-5, 7-8), M3 smart staffing (3, 9-11).</run>"))
+    z.append(f"<zone h='9700' id='{next(zid)}' name={quoteattr(SHEETS[0][0])} w='{W}' x='0' y='4300' />")
+    row_y, row_h = [14000, 34000], 20000
     grid = [SHEETS[1:4], SHEETS[4:7]]
     for r, sheets in enumerate(grid):
         x = 0
         for s in sheets:
             z.append(f"<zone h='{row_h}' id='{next(zid)}' name={quoteattr(s[0])} w='33333' x='{x}' y='{row_y[r]}' />")
             x += 33333
-    z.append(f"<zone h='23000' id='{next(zid)}' name={quoteattr(SHEETS[7][0])} w='40000' x='0' y='72600' />")
-    z.append(f"<zone h='23000' id='{next(zid)}' name={quoteattr(SHEETS[8][0])} w='22000' x='40000' y='72600' />")
-    z.append(f"<zone h='23000' id='{next(zid)}' name={quoteattr(SHEETS[9][0])} w='38000' x='62000' y='72600' />")
-    z.append(text(95600, 4400,
+    z.append(f"<zone h='17000' id='{next(zid)}' name={quoteattr(SHEETS[7][0])} w='40000' x='0' y='54000' />")
+    z.append(f"<zone h='17000' id='{next(zid)}' name={quoteattr(SHEETS[8][0])} w='22000' x='40000' y='54000' />")
+    z.append(f"<zone h='17000' id='{next(zid)}' name={quoteattr(SHEETS[9][0])} w='38000' x='62000' y='54000' />")
+    z.append(f"<zone h='25500' id='{next(zid)}' name={quoteattr(SHEETS[10][0])} w='58000' x='0' y='71000' />")
+    z.append(f"<zone h='25500' id='{next(zid)}' name={quoteattr(SHEETS[11][0])} w='42000' x='58000' y='71000' />")
+    z.append(text(96500, 3500,
         "<run fontsize='9'>Data: messages, appointments and revenue are SYNTHETIC (no real customer data). "
         "Berlin dog numbers are REAL (Berliner Finanzverwaltung via Berliner Kurier / Bund der Steuerzahler). "
         "POC (7-8): LangSmith test of the booking assistant, rule-based checks, cost measured. "
+        "Staffing (9-11): scripts/staffing_plan.py, employees are fictional. "
         "Market context: ZZF/IVH 2025, gehalt.de, SimplyBook.me, Zenoti. Full list: research/sector_research.md</run>"))
     return f"""
     <dashboard name='Fellwerk for Chleo'>
       <style />
-      <size maxheight='1250' maxwidth='1500' minheight='1250' minwidth='1500' sizing-mode='fixed' />
+      <size maxheight='1650' maxwidth='1500' minheight='1650' minwidth='1500' sizing-mode='fixed' />
       <zones>
         <zone h='{H}' id='1' type-v2='layout-basic' w='{W}' x='0' y='0'>
           {''.join(z)}
