@@ -67,8 +67,18 @@ The script can only read the three input tabs, append to `drafts` / `waitlist_of
 - **Boring failures handled:** empty message, missing key, OpenAI down → the message still lands in the queue.
 - **GDPR:** only the message text is sent to OpenAI (no phone number or name fields); retention: delete after 90 days.
 
-## Tested: the production version runs (Round 2)
-*Added after the run on the bootcamp n8n: see below.*
+## Tested: the production version runs (Round 2, 1 Dec 2026)
+Run on the Ironhack bootcamp n8n with [`workflow_appsscript.json`](workflow_appsscript.json): **real Google Sheet** (free slots, weekday load and waitlist read live; drafts and waitlist offers written) and **Gmail** alert. The bootcamp server has no "Sign in with Google" and returns a server error for every production webhook, so the run used test mode (*Execute workflow*, then a POST to `/webhook-test/fellwerk-enquiry-gs`), one message per run. Full record: [`test_run_2026-12-01_production.json`](test_run_2026-12-01_production.json).
+
+| Test message | Result | Shows |
+|---|---|---|
+| "Bella (Shih Tzu) … Potsdam, **egal welcher Tag** nächste Woche" | `booking_request`, POT-01, requested day `flexible`, slots **Wed 10:30, Tue 13:30, Tue 15:00** (Potsdam: Wed 64%, Tue 65%, Sat 83% booked); row in `drafts` | **M3:** flexible customers fill the quiet days, Saturday stays free |
+| "Need to **cancel tomorrow's 9am** for Coco" (known customer, BER-PB) | freed slot **BER-PB 2026-12-01 09:00**; row in `waitlist_offers`: offer drafted for Felix / Luna (W013, oldest matching entry); reply no longer says "has been canceled" | **M1:** a cancellation refills a slot |
+| "rote Stellen am Bauch und kratzt sich viel" | `breed_coat_question`, flagged for a person, vet suggested (skin = health reason); **Gmail alert** to the salon manager | vet rule + human in the loop |
+
+Each run took ≈ 14 s (Apps Script calls ≈ 2 s each; the AI call ≈ 3 s) and ≈ 1,400–1,700 input tokens.
+
+Screenshots: [`screenshots/02_production_run_green.png`](screenshots/02_production_run_green.png) (n8n run) and [`screenshots/03_gmail_alert.png`](screenshots/03_gmail_alert.png) (Gmail alert). The rows the run wrote to the Google Sheet are copied in the run record.
 
 ## Round 1: the demo version ran (30 Nov 2026)
 Imported into the Ironhack bootcamp n8n instance and run with the test message above.
