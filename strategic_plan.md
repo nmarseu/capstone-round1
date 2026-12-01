@@ -22,7 +22,7 @@ Built in the order **M2 → M1 → M3**: M2 is the channel the others talk throu
 
 | Phase | When | What | Go / no-go criteria |
 |---|---|---|---|
-| **0. Prepare** | Jan 2027 (2 wks) | Salon-owner calls (booking tool, slot export); DPAs, short DPIA; WhatsApp Business API; 200 anonymised real messages; AI disclosure + un-ticked consent box on the landing page | DPAs signed, calendar readable, test set ready |
+| **0. Prepare** | Jan 2027 (2 wks) | Salon-owner calls (booking tool, slot export); DPAs, short DPIA; WhatsApp Business API; 200 anonymised real messages; AI disclosure line in WhatsApp and email (landing page done) | DPAs signed, calendar readable, test set ready |
 | **1. Harden M2** | Feb 2027 (2 wks) | MVP → production: EU-hosted n8n with authenticated Google access, live calendar, WhatsApp + web + email; LangSmith test on 200 real messages | ≥ 85% correct category, **0 invented prices or slots**, < 10 s |
 | **2. Pilot M2** | Mar – Apr 2027 (8 wks) | Prenzlauer Berg (busiest) + Leipzig (smallest); front desk sends every draft; weekly spot check of 20 conversations | ≥ 80% drafts sent with small/no edits; median reply < 5 min; ≥ 70% daily use; no serious error |
 | **3. Build + pilot M1** | Apr – Jun 2027 (10 wks) | Retrain no-show model on real bookings; extra reminders for risky bookings; waitlist offers and rebooking reminders (already in the MVP) live in the pilot salons | Lost slots < 9% in pilot salons; < 1% complaints about messages |
@@ -35,7 +35,7 @@ Built in the order **M2 → M1 → M3**: M2 is the channel the others talk throu
 | Weeks | Action | Owner |
 |---|---|---|
 | 1–2 | Calls with salon owners; pick the booking-tool connection; sign DPAs (OpenAI, Google, n8n, WhatsApp provider) | Ops lead |
-| 1–2 | Fix the two landing-page items (AI disclosure, consent box un-ticked) and privacy notice | Freelancer |
+| 1–2 | Privacy notice on the landing page; AI disclosure line in the WhatsApp greeting and email footer | Freelancer |
 | 3–4 | Move the MVP to EU-hosted n8n with authenticated access; connect the calendar; run the 200-message test | Freelancer |
 | 4 | Go / no-go for the pilot | Chleo |
 | 5 | Train the 2 pilot salons (3 h each); front-desk one-page guide | Ops lead |

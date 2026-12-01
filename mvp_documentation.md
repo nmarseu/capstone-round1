@@ -154,4 +154,4 @@ python scripts/build_n8n_workflow.py               # rebuild the three workflow 
 - The Apps Script URL and the webhook are open to anyone who has the URL. Production needs authenticated access (see [`gdpr_documentation.md`](gdpr_documentation.md#8-security-art-32)).
 - Test mode handles one message per run on the bootcamp server.
 - Replies are drafts; WhatsApp Business API and sending come in the pilot.
-- The AI disclosure line (AI Act Art. 50) and an un-ticked consent box on the landing page are on the pre-pilot checklist.
+- The landing page already shows the AI disclosure line (AI Act Art. 50) and an un-ticked consent box; the WhatsApp greeting and email footer get the same line in the pilot.

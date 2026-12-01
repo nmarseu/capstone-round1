@@ -58,7 +58,7 @@ These red lines are written into the strategic plan ([`strategic_plan.md`](strat
 | Duty | Article | Applies from | What we do | Status in the MVP |
 |---|---|---|---|---|
 | **AI literacy** of staff who use the system | Art. 4 | 2 Feb 2025 | 3-hour training per salon: what the assistant can and cannot do, why it drafts and never sends, how to spot an invented slot or price, when to escalate. Short one-page guide at the front desk. | Planned in the rollout (`cost_estimation/timeline_estimate.md`, phase 4). The MVP shows *why* a draft is flagged (`check_notes`), which is the core of the training. |
-| **Tell people they interact with an AI** | Art. 50(1) | 2 Aug 2026 | Every automated first reply starts with a line such as "Hallo! Ich bin der digitale Assistent von Fellwerk, ein Mensch aus dem Team prüft jede Buchung." The landing page states that requests are pre-sorted by an AI assistant and checked by the team. | In the pilot **every draft is sent by a person**, so the reply is human-reviewed; the disclosure line is still added to the WhatsApp greeting and the landing page before go-live. **To do before pilot.** |
+| **Tell people they interact with an AI** | Art. 50(1) | 2 Aug 2026 | Every automated first reply starts with a line such as "Hallo! Ich bin der digitale Assistent von Fellwerk, ein Mensch aus dem Team prüft jede Buchung." The landing page says: "Your request is read by Fellwerk's AI assistant, which prepares a reply. A person from our team checks every reply and every booking before anything is sent." | **Landing page: done** (1 Dec 2026). In the pilot every draft is sent by a person; the line is still added to the WhatsApp greeting and email footer before go-live. **To do before pilot.** |
 | Human oversight and use according to instructions | (good practice; Art. 26 for high-risk) | — | Front desk confirms every booking; manager alert for complaints, health, invented prices or slots, missing info, AI errors; managers build the rota. | **Done:** no "send", "book" or "publish rota" node exists. |
 | Logging and traceability | (good practice; Art. 12 for high-risk) | — | Every message → `drafts` row (input, output, category, checks, tokens, model). Every failure → `error_log`. Every test run traced in LangSmith. | **Done** in the MVP. |
 | Accuracy and robustness testing | (good practice; Art. 15 for high-risk) | — | 30-message test set with 11 rule-based checks; pilot exit criteria ≥ 85% correct category and **0 invented prices or slots** on 200 real messages. | **Done** for the test set (`langsmith/README.md`); 200 real messages in phase 1. |
@@ -80,7 +80,8 @@ These red lines are written into the strategic plan ([`strategic_plan.md`](strat
 Fines scale with turnover and are proportionate for SMEs, but the bigger risk for Fellwerk is trust: a customer who finds out they were "talking to a bot" without being told, or groomers who feel watched by an algorithm, would hurt the brand more than a fine. That is why transparency and the red lines in section 3.1 are design rules, not paperwork.
 
 ## 7. Compliance checklist before the pilot (owner: ops lead)
-- [ ] AI disclosure line in the WhatsApp greeting, email footer and on the landing page (Art. 50).
+- [x] AI disclosure line on the landing page (Art. 50), done 1 Dec 2026.
+- [ ] Same line in the WhatsApp greeting and email footer (Art. 50).
 - [ ] AI literacy training done for every front-desk person and manager in the 2 pilot salons; attendance list kept (Art. 4).
 - [ ] This assessment reviewed by the external DPO / lawyer; section 3.1 signed off by the ops lead.
 - [ ] Works council informed about M3 before it is used (see GDPR file).
