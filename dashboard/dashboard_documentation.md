@@ -31,6 +31,7 @@ The workbook reads one tidy table, `dashboard/dashboard_data.csv` (built by `scr
 | 5 | **Messages by channel** (WhatsApp and phone lead) | The booking assistant must live on WhatsApp first, then Instagram, web and email. | M2 |
 | 6 | **Registered dogs in Berlin** (111k → 131k, real) | Demand is growing; the problem is capacity, not customers. | context |
 | 7 | **POC checks passed** (30 test messages): 100% no invented prices, 100% real slots, 100% vet only for health, 100% flexible customer gets a quiet day first, 93% correct category | The fix works and is checked by rules, not by another AI. | M2 (+ M1, M3) |
+| 9 | **Staffing plan** (M3, last 8 weeks of bookings): all salons −24 h Wed, −13 h Tue, −4 h Thu, +9 h Fri, +32 h Sat per week, same paid hours | We can serve more Saturday customers without hiring, by moving hours we already pay. | M3 |
 | 8 | **POC cost and speed:** €0.0003 and 2.7 s per message | Running the assistant costs almost nothing; people's time is the cost. | M2 |
 
 Coral marks the problem, teal marks proof that the fix works.

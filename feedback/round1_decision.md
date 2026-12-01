@@ -24,6 +24,7 @@ Round 1 feedback: **83 points + up to 7 pending** (research 18/20, dashboard 21/
 | 6 | Dashboard axis labels show "item" and "value"; no-show chart shows "6.200" | Readable axis titles, the "item" label hidden, bar labels from a text column ("6.2%", "EUR 58k") | `scripts/build_tableau_workbook.py`, `dashboard/` |
 | 7 | Dashboard shows the problem but not the POC result | Two teal panels: check results of the 30-message test, and cost and speed per message | charts 7–8 |
 | 8 | Module values differ between files (M1 €120k / M2 €70k in `use_cases.md` vs €111k / €91k elsewhere) | One set everywhere, from the cost file's calculation: **M1 €111k, M2 €91k, M3 €36k, total €238k**. The new cross-module features are counted once, inside M1 and M3, not added on top | `research/use_cases.md` |
+| 10 | (Our own gap) M3 had no actual shift plan yet | Weekly staffing plan from our bookings: same paid hours moved to the days customers book, saved to the sheet and emailed every Monday; dashboard chart 9 | `scripts/staffing_plan.py`, n8n weekly branch |
 | 9 | Real numbers from salon-owner calls; check the biggest risk (no booking-tool API) | 10-question call script and answer sheet, starting with "Which booking tool do you use, and can it export free slots?"; linked from the timeline's Plan B | `research/salon_owner_calls.md` |
 
 ## What we don't change, and why

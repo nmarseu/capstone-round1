@@ -85,8 +85,8 @@ if res_file.exists():
         ("Only real free slots", "slots_real"),
         ("Never says booked/cancelled", "no_false_confirmation"),
         ("Vet only for health issues", "vet_only_for_health"),
-        ("Cancellation frees the slot (M1)", "cancel_frees_slot"),
-        ("Flexible customer gets quiet day first (M3)", "flexible_quiet_day_first"),
+        ("Cancellation frees slot (M1)", "cancel_frees_slot"),
+        ("Flexible customer: quiet day first (M3)", "flexible_quiet_day_first"),
         ("Correct category", "category_correct"),
         ("Slot offered when asked", "slots_offered"),
     ]
@@ -101,6 +101,15 @@ if res_file.exists():
     add("poc_kpi", "Seconds per message (average)", 2, r.execution_time.mean(), "s", "measured", POC_SRC)
     add("poc_kpi", "Test messages, hand-labelled", 3, len(r), "messages", "synthetic", POC_SRC)
 
+# 9 M3 staffing suggestion: groomer hours to move per weekday, all salons (scripts/staffing_plan.py)
+plan_file = ROOT / "data/synthetic/staffing_plan.csv"
+if plan_file.exists():
+    sp = pd.read_csv(plan_file)
+    days = {"Tue": "Tuesday", "Wed": "Wednesday", "Thu": "Thursday", "Fri": "Friday", "Sat": "Saturday"}
+    for i, (d, v) in enumerate(sp.groupby("weekday").change_hours.sum().reindex(list(days)).items(), 1):
+        add("staffing_moves", days[d], i, v, "groomer hours per week", "synthetic bookings + rule-based suggestion",
+            "scripts/staffing_plan.py (last 8 weeks of bookings, same paid hours)")
+
 out = pd.DataFrame(rows)
 out["value"] = [v if c == "poc_kpi" else round(v, 1) if u.startswith("%") else round(v)
                 for v, u, c in zip(out.value, out.unit, out.chart)]
@@ -113,6 +122,8 @@ def label(v, unit, chart):
         return f"{v:.0f}%" if chart in ("utilisation_by_weekday", "poc_checks") else f"{v:.1f}%"
     if unit == "EUR":
         return f"EUR {v / 1000:.0f}k"
+    if chart == "staffing_moves":
+        return f"{v:+.0f} h"
     if chart == "berlin_dogs":
         return f"{v / 1000:.0f}k"
     return f"{v:,.0f}"

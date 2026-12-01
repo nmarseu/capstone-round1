@@ -39,7 +39,8 @@ The three modules share one set-up (WhatsApp/email/web → n8n → AI → bookin
 | | |
 |---|---|
 | **Problem** | Groomers are the scarcest resource (no state-recognised training, median pay ≈ €34k), yet their hours don't follow demand: Saturdays overflow, Tuesdays idle |
-| **What the AI does** | **Demand forecast** per salon, weekday and week (bookings, season, holidays, waitlist length) → **suggested shift plan** for the 34 groomers (many part-time), e.g. move 4 h from Tuesday to Saturday in Prenzlauer Berg; flags weeks where a salon needs a floater groomer from a neighbouring salon |
+| **Built in Round 2** | [`scripts/staffing_plan.py`](../scripts/staffing_plan.py) and the weekly branch of the n8n workflow (every Monday 7:00): last 8 weeks of bookings per salon and weekday → **same paid hours, moved to the days customers book** (whole hours, at least one groomer a day, at most tables × 10 h for a long Saturday) → e.g. *Prenzlauer Berg: 5 h Wed → Sat*; flags when a salon needs a floater groomer → saved to the `staffing_plan` tab and emailed to the managers. All salons together: **−24 h Wed, −13 h Tue, +32 h Sat** per week |
+| **What the AI does (later)** | **Demand forecast** per salon, weekday and week (bookings, season, holidays, waitlist length) → **suggested shift plan** for the 34 groomers (many part-time), e.g. move 4 h from Tuesday to Saturday in Prenzlauer Berg; flags weeks where a salon needs a floater groomer from a neighbouring salon |
 | **Human in the loop** | Salon managers build the final rota; the AI only suggests. Works council (Betriebsrat) rules and working-time law stay with people. No individual performance scoring |
 | **Success** | Overbooked days 23% → < 10%; days under 70% busy 27% → < 15% |
 | **Value (estimate)** | ≈ **€36k/year**: +2% grooms in the same paid hours (calculation in [`cost_analysis.md`](../cost_estimation/cost_analysis.md#4-value-per-module-per-year-at-full-run)) |

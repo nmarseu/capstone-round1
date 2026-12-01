@@ -3,19 +3,19 @@
  * Used by n8n/workflow_appsscript.json (e.g. on the bootcamp n8n server).
  *
  * Set-up (once, about 3 minutes):
- *   1. Open the Google Sheet (tabs free_slots, weekday_load, waitlist, drafts, waitlist_offers).
+ *   1. Open the Google Sheet (tabs free_slots, weekday_load, waitlist, recent_demand, drafts, waitlist_offers, staffing_plan).
  *   2. Extensions > Apps Script. Delete what is there, paste this file, click Save.
  *   3. Deploy > New deployment > type "Web app". Execute as: Me. Who has access: Anyone. Deploy.
  *   4. Authorize access (your Google account; "Advanced > Go to project" if Google warns that the app is unverified).
  *   5. Copy the Web app URL into the "Settings" node of the n8n workflow.
  *
  * What it can do, and nothing else:
- *   GET  ?tab=free_slots|weekday_load|waitlist      -> { rows: [ {header: value, ...}, ... ] }
- *   POST {action: "append", tab: "drafts"|"waitlist_offers", row: {...}}   -> appends one row (columns by header)
+ *   GET  ?tab=free_slots|weekday_load|waitlist|recent_demand-> { rows: [ {header: value, ...}, ... ] }
+ *   POST {action: "append", tab: "drafts"|"waitlist_offers"|"staffing_plan", row: {...}}-> appends one row (columns by header)
  *   POST {action: "alert", subject, body}           -> Gmail message to the sheet owner only
  */
-const READ_TABS = ['free_slots', 'weekday_load', 'waitlist'];
-const WRITE_TABS = ['drafts', 'waitlist_offers'];
+const READ_TABS = ['free_slots', 'weekday_load', 'waitlist', 'recent_demand'];
+const WRITE_TABS = ['drafts', 'waitlist_offers', 'staffing_plan'];
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);

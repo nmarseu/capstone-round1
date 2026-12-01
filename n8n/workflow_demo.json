@@ -308,6 +308,100 @@
     },
     {
       "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "98ae7786-266a-5c58-b500-2d0789e5733f",
+      "name": "Every Monday 7:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Demo = data/synthetic/recent_demand.csv: booked groomer hours per salon and weekday, last 8 weeks.\nconst rows = [{\"salon_id\": \"BER-CH\", \"weekday\": \"Tue\", \"booked_hours\": \"21.8\", \"groomers_fte\": \"3.5\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Wed\", \"booked_hours\": \"22.4\", \"groomers_fte\": \"3.5\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Thu\", \"booked_hours\": \"22.4\", \"groomers_fte\": \"3.5\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Fri\", \"booked_hours\": \"23.7\", \"groomers_fte\": \"3.5\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Sat\", \"booked_hours\": \"28.2\", \"groomers_fte\": \"3.5\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Tue\", \"booked_hours\": \"17.2\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Wed\", \"booked_hours\": \"15.9\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Thu\", \"booked_hours\": \"19.4\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Fri\", \"booked_hours\": \"19.7\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Sat\", \"booked_hours\": \"22.6\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Tue\", \"booked_hours\": \"18.9\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Wed\", \"booked_hours\": \"15.7\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Thu\", \"booked_hours\": \"16.5\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Fri\", \"booked_hours\": \"18.0\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Sat\", \"booked_hours\": \"20.6\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Tue\", \"booked_hours\": \"27.5\", \"groomers_fte\": \"4.0\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Wed\", \"booked_hours\": \"23.9\", \"groomers_fte\": \"4.0\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Thu\", \"booked_hours\": \"26.6\", \"groomers_fte\": \"4.0\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Fri\", \"booked_hours\": \"31.3\", \"groomers_fte\": \"4.0\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Sat\", \"booked_hours\": \"32.2\", \"groomers_fte\": \"4.0\", \"grooming_tables\": \"4\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Tue\", \"booked_hours\": \"17.9\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Wed\", \"booked_hours\": \"16.7\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Thu\", \"booked_hours\": \"18.1\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Fri\", \"booked_hours\": \"18.9\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Sat\", \"booked_hours\": \"20.3\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Tue\", \"booked_hours\": \"8.3\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Wed\", \"booked_hours\": \"11.9\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Thu\", \"booked_hours\": \"10.6\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Fri\", \"booked_hours\": \"10.3\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Sat\", \"booked_hours\": \"12.3\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Tue\", \"booked_hours\": \"16.7\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Wed\", \"booked_hours\": \"17.8\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Thu\", \"booked_hours\": \"18.8\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Fri\", \"booked_hours\": \"18.2\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Sat\", \"booked_hours\": \"22.3\", \"groomers_fte\": \"3.0\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Tue\", \"booked_hours\": \"8.4\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Wed\", \"booked_hours\": \"7.4\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Thu\", \"booked_hours\": \"8.6\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Fri\", \"booked_hours\": \"9.5\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Sat\", \"booked_hours\": \"9.4\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Tue\", \"booked_hours\": \"13.9\", \"groomers_fte\": \"2.5\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Wed\", \"booked_hours\": \"13.0\", \"groomers_fte\": \"2.5\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Thu\", \"booked_hours\": \"16.2\", \"groomers_fte\": \"2.5\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Fri\", \"booked_hours\": \"21.5\", \"groomers_fte\": \"2.5\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Sat\", \"booked_hours\": \"17.8\", \"groomers_fte\": \"2.5\", \"grooming_tables\": \"3\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Tue\", \"booked_hours\": \"10.7\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Wed\", \"booked_hours\": \"7.5\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Thu\", \"booked_hours\": \"9.6\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Fri\", \"booked_hours\": \"9.0\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Sat\", \"booked_hours\": \"12.0\", \"groomers_fte\": \"2.0\", \"grooming_tables\": \"2\"}];\nreturn rows.map(r => ({ json: r }));",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "6f04c098-f7e9-5864-b8eb-8b4e763aceff",
+      "name": "Get recent demand",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// M3 Smart staffing: weekly shift suggestion per salon from our own bookings (same rule as scripts/staffing_plan.py).\n// Keep each salon's paid hours, spread them by demand (whole hours, min 7.5 h, max tables x 10 h a day).\n// Managers build the final rota; this is a suggestion only.\nconst DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nconst H_FTE = 7.5, H_TABLE_MAX = 10, TARGET = 0.85;\nconst R = x => Math.floor(x + 0.5);\nconst rows = $input.all().flatMap(i => i.json.rows ?? [i.json]);\nconst bySalon = {};\nfor (const r of rows) (bySalon[r.salon_id] ??= []).push(r);\nconst monday = new Date(); monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));\nconst weekOf = monday.toISOString().slice(0, 10);\nconst out = [], lines = [];\nfor (const sid of Object.keys(bySalon).sort()) {\n  const rs = bySalon[sid];\n  const fte = Number(rs[0].groomers_fte), tables = Number(rs[0].grooming_tables);\n  const now = fte * H_FTE, weekly = now * DAYS.length, lo = H_FTE, hi = tables * H_TABLE_MAX;\n  const demand = Object.fromEntries(DAYS.map(d => [d, Number((rs.find(r => r.weekday === d) || {}).booked_hours || 0)]));\n  const fixed = {}; let share;\n  while (true) {\n    const free = DAYS.filter(d => !(d in fixed));\n    const left = weekly - Object.values(fixed).reduce((a, b) => a + b, 0);\n    const tot = free.reduce((a, d) => a + demand[d], 0) || 1;\n    share = Object.fromEntries(free.map(d => [d, left * demand[d] / tot]));\n    const clip = Object.entries(share).filter(([, v]) => v < lo || v > hi);\n    if (!clip.length) break;\n    for (const [d, v] of clip) fixed[d] = Math.min(Math.max(v, lo), hi);\n  }\n  share = { ...fixed, ...share };\n  const change = Object.fromEntries(DAYS.map(d => [d, Math.round(share[d] - now)]));\n  const gap = -DAYS.reduce((a, d) => a + change[d], 0);\n  if (gap) {\n    const pick = gap > 0 ? DAYS.reduce((m, d) => demand[d] > demand[m] ? d : m) : DAYS.reduce((m, d) => demand[d] < demand[m] ? d : m);\n    change[pick] += gap;\n  }\n  const give = DAYS.filter(d => change[d] < 0).map(d => [d, -change[d]]).sort((a, b) => b[1] - a[1]);\n  const take = DAYS.filter(d => change[d] > 0).map(d => [d, change[d]]).sort((a, b) => b[1] - a[1]);\n  const moves = [];\n  for (const t of take) while (t[1] > 0.05 && give.length) {\n    const g = give[0], h = Math.min(g[1], t[1]);\n    moves.push(`${h} h ${g[0]} -> ${t[0]}`); g[1] -= h; t[1] -= h;\n    if (g[1] <= 0.05) give.shift();\n  }\n  const floater = Math.max(0, R(DAYS.reduce((a, d) => a + demand[d], 0) / TARGET - weekly));\n  const movesText = moves.join('; ') || 'no change';\n  lines.push(`${sid}: ${movesText}` + (floater ? ` | floater groomer +${floater} h/week` : ''));\n  for (const d of DAYS) out.push({\n    week_of: weekOf, salon_id: sid, weekday: d, booked_hours: demand[d], current_hours: now,\n    suggested_hours: now + change[d], change_hours: change[d],\n    busy_now_pct: R(100 * demand[d] / now), busy_after_pct: R(100 * demand[d] / (now + change[d])),\n    moves: movesText, floater_needed_hours: floater, status: 'SUGGESTION - salon manager decides',\n  });\n}\nconst email = `Fellwerk staffing suggestion for the week of ${weekOf} (based on the last 8 weeks of bookings).\\n` +\n  `Same paid hours per salon, moved to the days customers book. Managers decide; works council rules apply.\\n\\n` + lines.join(\"\\n\");\nreturn out.map(o => ({ json: { ...o, email_body: email } }));",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "369751a9-8ca6-5e8a-8e61-83b90c078490",
+      "name": "Staffing plan (M3)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Demo: in workflow.json these rows are appended to the 'staffing_plan' Google Sheet.\nreturn $input.all().map(i => ({ json: { ...i.json, saved_to: 'staffing plan (demo)' } }));",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "87e86fa5-c8d2-5839-a95e-bc47b36bfa8b",
+      "name": "Save staffing plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Demo: in workflow.json this is one Gmail message to the salon managers.\nreturn [{ json: { to: 'salon managers', body: $input.first().json.email_body } }];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "2419afb2-ba15-5642-982e-6a60b25dad1f",
+      "name": "Email staffing plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## M3 Smart staffing (weekly)\nEvery Monday: last 8 weeks of bookings per salon and weekday → same paid hours, moved to the days customers book (e.g. 3 h Tue → Sat) → saved to the sheet and emailed to the managers. **Suggestion only: managers build the rota.**",
+        "height": 160,
+        "width": 560
+      },
+      "id": "9be17cf7-8c1c-5665-a4d5-8e312de32ec6",
+      "name": "Note staffing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        720
+      ]
+    },
+    {
+      "parameters": {
         "content": "## Fellwerk AI operations layer (Round 2)\n**M2 booking assistant:** message → real free slots + one add-on → draft reply → front desk confirms.\n**M3 staffing:** slots ranked quietest weekday first; flexible customers get Tue/Wed before Saturday; requested weekday logged for the staffing forecast.\n**M1 waitlist:** a cancellation frees the slot → offer drafted for the first matching waitlist customer.\n**Pilot: nothing is sent, booked or cancelled automatically.** Complaints, health, matted coats, anxious dogs, invented prices/slots and AI errors go to the salon manager.\n\n**Demo version:** calendar, weekday load and waitlist are demo data; drafts, waitlist offers and alerts are shown in the run instead of Google Sheets / Gmail. Only an OpenAI credential is needed.",
         "height": 340,
         "width": 640
@@ -503,6 +597,44 @@
         [
           {
             "node": "Reply to caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 7:00": {
+      "main": [
+        [
+          {
+            "node": "Get recent demand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recent demand": {
+      "main": [
+        [
+          {
+            "node": "Staffing plan (M3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Staffing plan (M3)": {
+      "main": [
+        [
+          {
+            "node": "Save staffing plan",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email staffing plan",
             "type": "main",
             "index": 0
           }

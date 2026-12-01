@@ -15,6 +15,7 @@ from __future__ import annotations
 import copy
 import csv
 import json
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -161,6 +162,64 @@ return { json: {
   offer_draft: d.waitlist_offer_draft, status: d.waitlist_status,
 }};"""
 
+STAFFING_JS = """// M3 Smart staffing: weekly shift suggestion per salon from our own bookings (same rule as scripts/staffing_plan.py).
+// Keep each salon's paid hours, spread them by demand (whole hours, min 7.5 h, max tables x 10 h a day).
+// Managers build the final rota; this is a suggestion only.
+const DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const H_FTE = 7.5, H_TABLE_MAX = 10, TARGET = 0.85;
+const R = x => Math.floor(x + 0.5);
+const rows = $input.all().flatMap(i => i.json.rows ?? [i.json]);
+const bySalon = {};
+for (const r of rows) (bySalon[r.salon_id] ??= []).push(r);
+const monday = new Date(); monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));
+const weekOf = monday.toISOString().slice(0, 10);
+const out = [], lines = [];
+for (const sid of Object.keys(bySalon).sort()) {
+  const rs = bySalon[sid];
+  const fte = Number(rs[0].groomers_fte), tables = Number(rs[0].grooming_tables);
+  const now = fte * H_FTE, weekly = now * DAYS.length, lo = H_FTE, hi = tables * H_TABLE_MAX;
+  const demand = Object.fromEntries(DAYS.map(d => [d, Number((rs.find(r => r.weekday === d) || {}).booked_hours || 0)]));
+  const fixed = {}; let share;
+  while (true) {
+    const free = DAYS.filter(d => !(d in fixed));
+    const left = weekly - Object.values(fixed).reduce((a, b) => a + b, 0);
+    const tot = free.reduce((a, d) => a + demand[d], 0) || 1;
+    share = Object.fromEntries(free.map(d => [d, left * demand[d] / tot]));
+    const clip = Object.entries(share).filter(([, v]) => v < lo || v > hi);
+    if (!clip.length) break;
+    for (const [d, v] of clip) fixed[d] = Math.min(Math.max(v, lo), hi);
+  }
+  share = { ...fixed, ...share };
+  const change = Object.fromEntries(DAYS.map(d => [d, Math.round(share[d] - now)]));
+  const gap = -DAYS.reduce((a, d) => a + change[d], 0);
+  if (gap) {
+    const pick = gap > 0 ? DAYS.reduce((m, d) => demand[d] > demand[m] ? d : m) : DAYS.reduce((m, d) => demand[d] < demand[m] ? d : m);
+    change[pick] += gap;
+  }
+  const give = DAYS.filter(d => change[d] < 0).map(d => [d, -change[d]]).sort((a, b) => b[1] - a[1]);
+  const take = DAYS.filter(d => change[d] > 0).map(d => [d, change[d]]).sort((a, b) => b[1] - a[1]);
+  const moves = [];
+  for (const t of take) while (t[1] > 0.05 && give.length) {
+    const g = give[0], h = Math.min(g[1], t[1]);
+    moves.push(`${h} h ${g[0]} -> ${t[0]}`); g[1] -= h; t[1] -= h;
+    if (g[1] <= 0.05) give.shift();
+  }
+  const floater = Math.max(0, R(DAYS.reduce((a, d) => a + demand[d], 0) / TARGET - weekly));
+  const movesText = moves.join('; ') || 'no change';
+  lines.push(`${sid}: ${movesText}` + (floater ? ` | floater groomer +${floater} h/week` : ''));
+  for (const d of DAYS) out.push({
+    week_of: weekOf, salon_id: sid, weekday: d, booked_hours: demand[d], current_hours: now,
+    suggested_hours: now + change[d], change_hours: change[d],
+    busy_now_pct: R(100 * demand[d] / now), busy_after_pct: R(100 * demand[d] / (now + change[d])),
+    moves: movesText, floater_needed_hours: floater, status: 'SUGGESTION - salon manager decides',
+  });
+}
+const email = `Fellwerk staffing suggestion for the week of ${weekOf} (based on the last 8 weeks of bookings).\\n` +
+  `Same paid hours per salon, moved to the days customers book. Managers decide; works council rules apply.\\n\\n` + lines.join("\\n");
+return out.map(o => ({ json: { ...o, email_body: email } }));"""
+
+STAFF_SUBJECT = "=Fellwerk staffing suggestion, week of {{ $json.week_of }}"
+
 fmt = {
     "salon_words": json.dumps(ea.SALON_WORDS, ensure_ascii=False),
     "base_prompt": json.dumps(ea.BASE_PROMPT, ensure_ascii=False),
@@ -259,6 +318,18 @@ nodes = [
                         "requested_day, proposed_slots, upsell, freed_slot, waitlist_status, waitlist_id, needs_human, check_notes, "
                         "status, draft_reply }))($('Draft ready').item.json)) }}",
         "options": {}}),
+    node("Every Monday 7:00", "n8n-nodes-base.scheduleTrigger", 1.2, [0, 900], {
+        "rule": {"interval": [{"field": "weeks", "triggerAtDay": [1], "triggerAtHour": 7}]}}),
+    read_tab("Get recent demand", "recent_demand", [440, 900]),
+    node("Staffing plan (M3)", "n8n-nodes-base.code", 2, [880, 900], {"jsCode": STAFFING_JS, "mode": "runOnceForAllItems"}),
+    append_tab("Save staffing plan", "staffing_plan", [1340, 820]),
+    node("Email staffing plan", "n8n-nodes-base.gmail", 2.1, [1340, 1000], {
+        "sendTo": "salon-manager@example.com", "subject": STAFF_SUBJECT, "emailType": "text",
+        "message": "={{ $json.email_body }}", "options": {}}, executeOnce=True),
+    node("Note staffing", "n8n-nodes-base.stickyNote", 1, [-40, 720], {
+        "content": "## M3 Smart staffing (weekly)\nEvery Monday: last 8 weeks of bookings per salon and weekday → same paid hours, "
+                   "moved to the days customers book (e.g. 3 h Tue → Sat) → saved to the sheet and emailed to the managers. "
+                   "**Suggestion only: managers build the rota.**", "height": 160, "width": 560}),
     node("Note", "n8n-nodes-base.stickyNote", 1, [-40, -40], {
         "content": "## Fellwerk AI operations layer (Round 2)\n"
                    "**M2 booking assistant:** message → real free slots + one add-on → draft reply → front desk confirms.\n"
@@ -291,6 +362,9 @@ connections = {
     "Slot freed?": {"main": [link(0, "Waitlist offer row (M1)"), []]},
     "Waitlist offer row (M1)": {"main": [link(0, "Save waitlist offer")]},
     "Needs a person?": {"main": [link(0, "Alert salon manager (email)", "Reply to caller"), link(0, "Reply to caller")]},
+    "Every Monday 7:00": {"main": [link(0, "Get recent demand")]},
+    "Get recent demand": {"main": [link(0, "Staffing plan (M3)")]},
+    "Staffing plan (M3)": {"main": [link(0, "Save staffing plan", "Email staffing plan")]},
 }
 
 NAME = "Fellwerk - AI operations layer (booking + staffing + waitlist)"
@@ -319,6 +393,12 @@ DEMO_CODE = {
     "Get waitlist": data_js("Demo M1 waitlist = data/synthetic/waitlist.csv (production: Google Sheet tab 'waitlist').",
                             rows("waitlist.csv", ["waitlist_id", "salon_id", "customer_first_name", "dog_name", "dog_size",
                                                   "preferred_days", "language", "added_at"])),
+    "Get recent demand": data_js("Demo = data/synthetic/recent_demand.csv: booked groomer hours per salon and weekday, last 8 weeks.",
+                                 rows("recent_demand.csv", ["salon_id", "weekday", "booked_hours", "groomers_fte", "grooming_tables"])),
+    "Save staffing plan": "// Demo: in workflow.json these rows are appended to the 'staffing_plan' Google Sheet.\n"
+                          "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'staffing plan (demo)' } }));",
+    "Email staffing plan": "// Demo: in workflow.json this is one Gmail message to the salon managers.\n"
+                           "return [{ json: { to: 'salon managers', body: $input.first().json.email_body } }];",
     "Save draft to sheet": "// Demo: in workflow.json this row is appended to the 'drafts' Google Sheet (the front-desk queue).\n"
                            "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'front-desk queue (demo)' } }));",
     "Save waitlist offer": "// Demo: in workflow.json this row is appended to the 'waitlist_offers' Google Sheet.\n"
@@ -358,17 +438,18 @@ print("wrote n8n/workflow_demo.json with", len(demo_nodes), "nodes")
 # Google Apps Script web app bound to the sheet (n8n/apps_script_sheet_api.gs), which reads the tabs,
 # appends rows and sends the alert with the owner's Gmail. Paste the web app URL once, in "Settings".
 API = "$('Settings').first().json.sheet_api"
+API_W = "$('Settings (weekly)').first().json.sheet_api"
 
 
-def http_get(name, tab, pos):
+def http_get(name, tab, pos, api=API):
     return node(name, "n8n-nodes-base.httpRequest", 4.2, pos, {
-        "url": "={{ %s }}?tab=%s" % (API, tab), "options": {"timeout": 30000}},
+        "url": "={{ %s }}?tab=%s" % (api, tab), "options": {"timeout": 30000}},
         executeOnce=True, retryOnFail=True, maxTries=2)
 
 
-def http_post(name, body, pos):
+def http_post(name, body, pos, api=API):
     return node(name, "n8n-nodes-base.httpRequest", 4.2, pos, {
-        "method": "POST", "url": "={{ %s }}" % API, "sendBody": True, "specifyBody": "json",
+        "method": "POST", "url": "={{ %s }}" % api, "sendBody": True, "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify(" + body + ") }}", "options": {"timeout": 30000}},
         retryOnFail=True, maxTries=2)
 
@@ -379,6 +460,11 @@ AS_NODES = {
     "Get waitlist": lambda p: http_get("Get waitlist", "waitlist", p),
     "Save draft to sheet": lambda p: http_post("Save draft to sheet", "{ action: 'append', tab: 'drafts', row: $json }", p),
     "Save waitlist offer": lambda p: http_post("Save waitlist offer", "{ action: 'append', tab: 'waitlist_offers', row: $json }", p),
+    "Get recent demand": lambda p: http_get("Get recent demand", "recent_demand", p, api=API_W),
+    "Save staffing plan": lambda p: http_post("Save staffing plan", "{ action: 'append', tab: 'staffing_plan', row: $json }", p, api=API_W),
+    "Email staffing plan": lambda p: {**http_post("Email staffing plan",
+        "{ action: 'alert', subject: 'Fellwerk staffing suggestion, week of ' + $json.week_of, body: $json.email_body }",
+        p, api=API_W), "executeOnce": True},
     "Alert salon manager (email)": lambda p: http_post(
         "Alert salon manager (email)",
         "(d => ({ action: 'alert', subject: 'Fellwerk: message needs a person (' + d.category + ', ' + "
@@ -392,21 +478,32 @@ for n in copy.deepcopy(nodes):
         n = AS_NODES[n["name"]](n["position"])
     elif n["name"] == "Note":
         n["parameters"]["content"] += ("\n\n**Google via Apps Script:** for n8n servers without Google sign-in. "
-                                       "Paste the Apps Script web app URL in **Settings** (n8n/apps_script_sheet_api.gs).")
+                                       "Paste the Apps Script web app URL in **Settings** and **Settings (weekly)** (n8n/apps_script_sheet_api.gs).")
         n["parameters"]["height"] = 330
     elif n["type"] == "n8n-nodes-base.webhook":
         n["parameters"]["path"] = "fellwerk-enquiry-gs"
         n["webhookId"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "fellwerk-webhook-gs"))
     n["id"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "gs-" + n["name"]))
     as_nodes.append(n)
-as_nodes.insert(1, node("Settings", "n8n-nodes-base.set", 3.4, [110, 480], {
-    "assignments": {"assignments": [{"id": str(uuid.uuid5(uuid.NAMESPACE_DNS, "sheet_api")), "name": "sheet_api",
-                                     "value": "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL", "type": "string"}]},
-    "options": {}}))
+SHEET_API_URL = os.getenv("FELLWERK_SHEET_API_URL", "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL")
+
+
+def settings_node(name, pos):
+    return node(name, "n8n-nodes-base.set", 3.4, pos, {
+        "assignments": {"assignments": [{"id": str(uuid.uuid5(uuid.NAMESPACE_DNS, name)), "name": "sheet_api",
+                                         "value": SHEET_API_URL, "type": "string"}]},
+        "options": {}})
+
+
+as_nodes.insert(1, settings_node("Settings", [110, 480]))
+as_nodes.insert(2, settings_node("Settings (weekly)", [220, 900]))
 as_conn = copy.deepcopy(connections)
 as_conn["New message (webhook)"] = {"main": [link(0, "Settings")]}
 as_conn["Settings"] = {"main": [link(0, "Get free slots")]}
+as_conn["Every Monday 7:00"] = {"main": [link(0, "Settings (weekly)")]}
+as_conn["Settings (weekly)"] = {"main": [link(0, "Get recent demand")]}
 wf_as = {"name": NAME + " (Google via Apps Script)", "nodes": as_nodes, "connections": as_conn,
          "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
-(ROOT / "n8n/workflow_appsscript.json").write_text(json.dumps(wf_as, indent=2, ensure_ascii=False), encoding="utf-8")
-print("wrote n8n/workflow_appsscript.json with", len(as_nodes), "nodes")
+OUT_AS = Path(os.getenv("FELLWERK_OUT", ROOT / "n8n/workflow_appsscript.json"))
+OUT_AS.write_text(json.dumps(wf_as, indent=2, ensure_ascii=False), encoding="utf-8")
+print("wrote", OUT_AS.name, "with", len(as_nodes), "nodes")

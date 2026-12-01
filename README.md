@@ -27,6 +27,7 @@ Full list with reasons: [`feedback/round1_decision.md`](feedback/round1_decision
 - **One n8n workflow for booking + staffing + waitlist:** flexible customers get the quietest days first (Tue/Wed), a cancellation frees the slot and drafts a waitlist offer, a vet is mentioned only for skin, wounds or illness ([`n8n/`](n8n/workflow_documentation.md)).
 - **Production version running** on the bootcamp n8n with Google Sheets + Gmail ([run record](n8n/workflow_documentation.md#tested-the-production-version-runs-round-2)).
 - **LangSmith test: 30 messages, 11 rule-based checks.** Correct category 84% → **93%**, invented slots 1 → **0**, vet mentions without a health reason 3 → **0**, flexible customer gets a quiet day first **100%**, input tokens per message halved ([before/after](langsmith/README.md#round-2-results)).
+- **M3 staffing plan from our bookings:** every Monday the workflow moves each salon's paid groomer hours to the days customers book (all salons: −24 h Wed, −13 h Tue, +32 h Sat), saves the plan to the sheet and emails it to the managers ([`scripts/staffing_plan.py`](scripts/staffing_plan.py)).
 - **Dashboard:** readable axis titles, "6.2%" instead of "6.200", and two teal panels with the POC result.
 - **One set of module values** everywhere, and a [salon-owner call script](research/salon_owner_calls.md) that checks the biggest risk first (booking tool without a free-slot export).
 
@@ -59,6 +60,7 @@ Full list with reasons: [`feedback/round1_decision.md`](feedback/round1_decision
 | `data/synthetic/free_slots.csv` | Free calendar slots 1–5 Dec 2026 (booking assistant demo) | synthetic |
 | `data/synthetic/weekday_load.csv` | % of groomer time booked per salon and weekday (M3 signal for the assistant) | synthetic (from appointments) |
 | `data/synthetic/waitlist.csv` | 40 customers waiting for an earlier slot (M1) | synthetic |
+| `data/synthetic/recent_demand.csv`, `staffing_plan.csv` | Booked groomer hours per salon and weekday (last 8 weeks) and the suggested shift plan (M3) | synthetic + rule-based |
 | `data/synthetic/no_show_risk_test.csv` | Test-month bookings with risk score | synthetic + model output |
 | `data/synthetic/inbound_messages.csv` | 49,317 customer messages/calls | synthetic |
 | `data/synthetic/enquiry_test_set.csv` | 30 hand-written, hand-labelled customer messages | synthetic |
@@ -74,6 +76,7 @@ cp .env.example .env                      # add your own keys, never commit .env
 python scripts/generate_synthetic_data.py # rebuild data/synthetic/
 python scripts/no_show_model.py           # M1 risk model + report
 python scripts/build_m3_inputs.py         # weekday load + waitlist for the assistant
+python scripts/staffing_plan.py           # M3 weekly shift suggestion per salon
 python scripts/build_dashboard_data.py    # rebuild dashboard/dashboard_data.csv
 python scripts/build_tableau_workbook.py  # rebuild dashboard/dashboard.twbx
 python scripts/build_n8n_workflow.py      # rebuild n8n/workflow.json (same prompt as below)

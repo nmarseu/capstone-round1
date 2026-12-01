@@ -1,7 +1,7 @@
 """Build dashboard/dashboard.twbx from dashboard/dashboard_data.csv.
 
 A .twbx is a zip with the workbook XML (.twb) and the data file inside.
-The workbook has 9 worksheets (one per metric) and one dashboard for Chleo.
+The workbook has 10 worksheets (one per metric) and one dashboard for Chleo.
 Round 2: readable axis titles (no more "item"/"value"), bar labels from the `label` column
 ("6.2%" instead of "6.200"), and two teal POC panels (test results, cost and speed per message).
 Open it in Tableau Desktop or Tableau Public to edit the layout or publish.
@@ -46,6 +46,8 @@ SHEETS = [
     ("7. The booking assistant POC passes its checks (30 test messages)", "poc_checks", "Bar", "horizontal", TEAL,
      "% of test messages passed"),
     ("8. POC: cost and speed per message", "poc_kpi", "Text", "text", TEAL, ""),
+    ("9. Staffing plan: move groomer hours to the days customers book", "staffing_moves", "Bar", "vertical", TEAL,
+     "Groomer hours per week, all salons (same paid hours)"),
 ]
 
 
@@ -254,7 +256,7 @@ def dashboard_xml() -> str:
     z.append(text(0, 5600,
         "<run bold='true' fontsize='18'>Fellwerk: demand is growing, our capacity leaks away</run>"
         "<run>&#10;</run><run fontsize='10'>10 salons, Dec 2025 to Nov 2026. Coral = the problem, teal = proof that the fix works. "
-        "AI operations layer: M1 fill every slot (charts 1-2), M2 24/7 booking assistant (4-5, 7-8), M3 smart staffing (3).</run>"))
+        "AI operations layer: M1 fill every slot (charts 1-2), M2 24/7 booking assistant (4-5, 7-8), M3 smart staffing (3, 9).</run>"))
     z.append(f"<zone h='13000' id='{next(zid)}' name={quoteattr(SHEETS[0][0])} w='{W}' x='0' y='5600' />")
     row_y, row_h = [18600, 45600], 27000
     grid = [SHEETS[1:4], SHEETS[4:7]]
@@ -263,8 +265,9 @@ def dashboard_xml() -> str:
         for s in sheets:
             z.append(f"<zone h='{row_h}' id='{next(zid)}' name={quoteattr(s[0])} w='33333' x='{x}' y='{row_y[r]}' />")
             x += 33333
-    z.append(f"<zone h='23000' id='{next(zid)}' name={quoteattr(SHEETS[7][0])} w='62000' x='0' y='72600' />")
-    z.append(f"<zone h='23000' id='{next(zid)}' name={quoteattr(SHEETS[8][0])} w='38000' x='62000' y='72600' />")
+    z.append(f"<zone h='23000' id='{next(zid)}' name={quoteattr(SHEETS[7][0])} w='40000' x='0' y='72600' />")
+    z.append(f"<zone h='23000' id='{next(zid)}' name={quoteattr(SHEETS[8][0])} w='22000' x='40000' y='72600' />")
+    z.append(f"<zone h='23000' id='{next(zid)}' name={quoteattr(SHEETS[9][0])} w='38000' x='62000' y='72600' />")
     z.append(text(95600, 4400,
         "<run fontsize='9'>Data: messages, appointments and revenue are SYNTHETIC (no real customer data). "
         "Berlin dog numbers are REAL (Berliner Finanzverwaltung via Berliner Kurier / Bund der Steuerzahler). "

@@ -1,0 +1,51 @@
+salon_id,weekday,booked_hours,current_hours,suggested_hours,change_hours,busy_now_pct,busy_after_pct,weekly_paid_hours,weekly_booked_hours,moves,floater_needed_hours,data_label
+BER-CH,Tue,21.8,26.25,23.25,-3.0,83,94,131.25,118.5,3 h Tue -> Sat; 1 h Wed -> Sat; 1 h Thu -> Sat,8,synthetic bookings + rule-based suggestion
+BER-CH,Wed,22.4,26.25,25.25,-1.0,85,89,131.25,118.5,3 h Tue -> Sat; 1 h Wed -> Sat; 1 h Thu -> Sat,8,synthetic bookings + rule-based suggestion
+BER-CH,Thu,22.4,26.25,25.25,-1.0,85,89,131.25,118.5,3 h Tue -> Sat; 1 h Wed -> Sat; 1 h Thu -> Sat,8,synthetic bookings + rule-based suggestion
+BER-CH,Fri,23.7,26.25,26.25,0.0,90,90,131.25,118.5,3 h Tue -> Sat; 1 h Wed -> Sat; 1 h Thu -> Sat,8,synthetic bookings + rule-based suggestion
+BER-CH,Sat,28.2,26.25,31.25,5.0,107,90,131.25,118.5,3 h Tue -> Sat; 1 h Wed -> Sat; 1 h Thu -> Sat,8,synthetic bookings + rule-based suggestion
+BER-FH,Tue,17.2,22.5,20.5,-2.0,76,84,112.5,94.8,4 h Wed -> Sat; 1 h Tue -> Thu; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+BER-FH,Wed,15.9,22.5,18.5,-4.0,71,86,112.5,94.8,4 h Wed -> Sat; 1 h Tue -> Thu; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+BER-FH,Thu,19.4,22.5,23.5,1.0,86,83,112.5,94.8,4 h Wed -> Sat; 1 h Tue -> Thu; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+BER-FH,Fri,19.7,22.5,23.5,1.0,88,84,112.5,94.8,4 h Wed -> Sat; 1 h Tue -> Thu; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+BER-FH,Sat,22.6,22.5,26.5,4.0,100,85,112.5,94.8,4 h Wed -> Sat; 1 h Tue -> Thu; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+BER-KB,Tue,18.9,22.5,23.5,1.0,84,80,112.5,89.7,3 h Wed -> Sat; 1 h Thu -> Sat; 1 h Thu -> Tue,0,synthetic bookings + rule-based suggestion
+BER-KB,Wed,15.7,22.5,19.5,-3.0,70,81,112.5,89.7,3 h Wed -> Sat; 1 h Thu -> Sat; 1 h Thu -> Tue,0,synthetic bookings + rule-based suggestion
+BER-KB,Thu,16.5,22.5,20.5,-2.0,73,80,112.5,89.7,3 h Wed -> Sat; 1 h Thu -> Sat; 1 h Thu -> Tue,0,synthetic bookings + rule-based suggestion
+BER-KB,Fri,18.0,22.5,22.5,0.0,80,80,112.5,89.7,3 h Wed -> Sat; 1 h Thu -> Sat; 1 h Thu -> Tue,0,synthetic bookings + rule-based suggestion
+BER-KB,Sat,20.6,22.5,26.5,4.0,92,78,112.5,89.7,3 h Wed -> Sat; 1 h Thu -> Sat; 1 h Thu -> Tue,0,synthetic bookings + rule-based suggestion
+BER-PB,Tue,27.5,30.0,29.0,-1.0,92,95,150.0,141.5,5 h Wed -> Sat; 2 h Thu -> Fri; 1 h Tue -> Fri,16,synthetic bookings + rule-based suggestion
+BER-PB,Wed,23.9,30.0,25.0,-5.0,80,96,150.0,141.5,5 h Wed -> Sat; 2 h Thu -> Fri; 1 h Tue -> Fri,16,synthetic bookings + rule-based suggestion
+BER-PB,Thu,26.6,30.0,28.0,-2.0,89,95,150.0,141.5,5 h Wed -> Sat; 2 h Thu -> Fri; 1 h Tue -> Fri,16,synthetic bookings + rule-based suggestion
+BER-PB,Fri,31.3,30.0,33.0,3.0,104,95,150.0,141.5,5 h Wed -> Sat; 2 h Thu -> Fri; 1 h Tue -> Fri,16,synthetic bookings + rule-based suggestion
+BER-PB,Sat,32.2,30.0,35.0,5.0,107,92,150.0,141.5,5 h Wed -> Sat; 2 h Thu -> Fri; 1 h Tue -> Fri,16,synthetic bookings + rule-based suggestion
+BER-ST,Tue,17.9,22.5,21.5,-1.0,80,83,112.5,91.9,2 h Wed -> Sat; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+BER-ST,Wed,16.7,22.5,20.5,-2.0,74,81,112.5,91.9,2 h Wed -> Sat; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+BER-ST,Thu,18.1,22.5,22.5,0.0,80,80,112.5,91.9,2 h Wed -> Sat; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+BER-ST,Fri,18.9,22.5,23.5,1.0,84,80,112.5,91.9,2 h Wed -> Sat; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+BER-ST,Sat,20.3,22.5,24.5,2.0,90,83,112.5,91.9,2 h Wed -> Sat; 1 h Tue -> Fri,0,synthetic bookings + rule-based suggestion
+CGN-01,Tue,8.3,15.0,12.0,-3.0,55,69,75.0,53.4,2 h Tue -> Wed; 1 h Tue -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+CGN-01,Wed,11.9,15.0,17.0,2.0,79,70,75.0,53.4,2 h Tue -> Wed; 1 h Tue -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+CGN-01,Thu,10.6,15.0,15.0,0.0,71,71,75.0,53.4,2 h Tue -> Wed; 1 h Tue -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+CGN-01,Fri,10.3,15.0,14.0,-1.0,69,74,75.0,53.4,2 h Tue -> Wed; 1 h Tue -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+CGN-01,Sat,12.3,15.0,17.0,2.0,82,72,75.0,53.4,2 h Tue -> Wed; 1 h Tue -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+HAM-01,Tue,16.7,22.5,20.5,-2.0,74,81,112.5,93.8,2 h Tue -> Sat; 1 h Wed -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+HAM-01,Wed,17.8,22.5,21.5,-1.0,79,83,112.5,93.8,2 h Tue -> Sat; 1 h Wed -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+HAM-01,Thu,18.8,22.5,22.5,0.0,84,84,112.5,93.8,2 h Tue -> Sat; 1 h Wed -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+HAM-01,Fri,18.2,22.5,21.5,-1.0,81,85,112.5,93.8,2 h Tue -> Sat; 1 h Wed -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+HAM-01,Sat,22.3,22.5,26.5,4.0,99,84,112.5,93.8,2 h Tue -> Sat; 1 h Wed -> Sat; 1 h Fri -> Sat,0,synthetic bookings + rule-based suggestion
+LEI-01,Tue,8.4,15.0,15.0,0.0,56,56,75.0,43.3,1 h Wed -> Fri; 1 h Wed -> Sat,0,synthetic bookings + rule-based suggestion
+LEI-01,Wed,7.4,15.0,13.0,-2.0,49,57,75.0,43.3,1 h Wed -> Fri; 1 h Wed -> Sat,0,synthetic bookings + rule-based suggestion
+LEI-01,Thu,8.6,15.0,15.0,0.0,57,57,75.0,43.3,1 h Wed -> Fri; 1 h Wed -> Sat,0,synthetic bookings + rule-based suggestion
+LEI-01,Fri,9.5,15.0,16.0,1.0,63,59,75.0,43.3,1 h Wed -> Fri; 1 h Wed -> Sat,0,synthetic bookings + rule-based suggestion
+LEI-01,Sat,9.4,15.0,16.0,1.0,63,59,75.0,43.3,1 h Wed -> Fri; 1 h Wed -> Sat,0,synthetic bookings + rule-based suggestion
+MUC-01,Tue,13.9,18.75,15.75,-3.0,74,88,93.75,82.4,5 h Wed -> Fri; 1 h Tue -> Fri; 2 h Tue -> Sat,3,synthetic bookings + rule-based suggestion
+MUC-01,Wed,13.0,18.75,13.75,-5.0,69,95,93.75,82.4,5 h Wed -> Fri; 1 h Tue -> Fri; 2 h Tue -> Sat,3,synthetic bookings + rule-based suggestion
+MUC-01,Thu,16.2,18.75,18.75,0.0,86,86,93.75,82.4,5 h Wed -> Fri; 1 h Tue -> Fri; 2 h Tue -> Sat,3,synthetic bookings + rule-based suggestion
+MUC-01,Fri,21.5,18.75,24.75,6.0,115,87,93.75,82.4,5 h Wed -> Fri; 1 h Tue -> Fri; 2 h Tue -> Sat,3,synthetic bookings + rule-based suggestion
+MUC-01,Sat,17.8,18.75,20.75,2.0,95,86,93.75,82.4,5 h Wed -> Fri; 1 h Tue -> Fri; 2 h Tue -> Sat,3,synthetic bookings + rule-based suggestion
+POT-01,Tue,10.7,15.0,16.0,1.0,71,67,75.0,48.8,3 h Wed -> Sat; 1 h Fri -> Tue,0,synthetic bookings + rule-based suggestion
+POT-01,Wed,7.5,15.0,12.0,-3.0,50,63,75.0,48.8,3 h Wed -> Sat; 1 h Fri -> Tue,0,synthetic bookings + rule-based suggestion
+POT-01,Thu,9.6,15.0,15.0,0.0,64,64,75.0,48.8,3 h Wed -> Sat; 1 h Fri -> Tue,0,synthetic bookings + rule-based suggestion
+POT-01,Fri,9.0,15.0,14.0,-1.0,60,64,75.0,48.8,3 h Wed -> Sat; 1 h Fri -> Tue,0,synthetic bookings + rule-based suggestion
+POT-01,Sat,12.0,15.0,18.0,3.0,80,67,75.0,48.8,3 h Wed -> Sat; 1 h Fri -> Tue,0,synthetic bookings + rule-based suggestion

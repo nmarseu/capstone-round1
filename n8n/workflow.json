@@ -376,6 +376,131 @@
     },
     {
       "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "e02fb20e-3d56-5d86-b9e1-6b666506adf7",
+      "name": "Every Monday 7:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "recent_demand"
+        },
+        "options": {}
+      },
+      "id": "5d96a0a3-14d3-5790-8896-c7cf0b98c0ab",
+      "name": "Get recent demand",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        900
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// M3 Smart staffing: weekly shift suggestion per salon from our own bookings (same rule as scripts/staffing_plan.py).\n// Keep each salon's paid hours, spread them by demand (whole hours, min 7.5 h, max tables x 10 h a day).\n// Managers build the final rota; this is a suggestion only.\nconst DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nconst H_FTE = 7.5, H_TABLE_MAX = 10, TARGET = 0.85;\nconst R = x => Math.floor(x + 0.5);\nconst rows = $input.all().flatMap(i => i.json.rows ?? [i.json]);\nconst bySalon = {};\nfor (const r of rows) (bySalon[r.salon_id] ??= []).push(r);\nconst monday = new Date(); monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));\nconst weekOf = monday.toISOString().slice(0, 10);\nconst out = [], lines = [];\nfor (const sid of Object.keys(bySalon).sort()) {\n  const rs = bySalon[sid];\n  const fte = Number(rs[0].groomers_fte), tables = Number(rs[0].grooming_tables);\n  const now = fte * H_FTE, weekly = now * DAYS.length, lo = H_FTE, hi = tables * H_TABLE_MAX;\n  const demand = Object.fromEntries(DAYS.map(d => [d, Number((rs.find(r => r.weekday === d) || {}).booked_hours || 0)]));\n  const fixed = {}; let share;\n  while (true) {\n    const free = DAYS.filter(d => !(d in fixed));\n    const left = weekly - Object.values(fixed).reduce((a, b) => a + b, 0);\n    const tot = free.reduce((a, d) => a + demand[d], 0) || 1;\n    share = Object.fromEntries(free.map(d => [d, left * demand[d] / tot]));\n    const clip = Object.entries(share).filter(([, v]) => v < lo || v > hi);\n    if (!clip.length) break;\n    for (const [d, v] of clip) fixed[d] = Math.min(Math.max(v, lo), hi);\n  }\n  share = { ...fixed, ...share };\n  const change = Object.fromEntries(DAYS.map(d => [d, Math.round(share[d] - now)]));\n  const gap = -DAYS.reduce((a, d) => a + change[d], 0);\n  if (gap) {\n    const pick = gap > 0 ? DAYS.reduce((m, d) => demand[d] > demand[m] ? d : m) : DAYS.reduce((m, d) => demand[d] < demand[m] ? d : m);\n    change[pick] += gap;\n  }\n  const give = DAYS.filter(d => change[d] < 0).map(d => [d, -change[d]]).sort((a, b) => b[1] - a[1]);\n  const take = DAYS.filter(d => change[d] > 0).map(d => [d, change[d]]).sort((a, b) => b[1] - a[1]);\n  const moves = [];\n  for (const t of take) while (t[1] > 0.05 && give.length) {\n    const g = give[0], h = Math.min(g[1], t[1]);\n    moves.push(`${h} h ${g[0]} -> ${t[0]}`); g[1] -= h; t[1] -= h;\n    if (g[1] <= 0.05) give.shift();\n  }\n  const floater = Math.max(0, R(DAYS.reduce((a, d) => a + demand[d], 0) / TARGET - weekly));\n  const movesText = moves.join('; ') || 'no change';\n  lines.push(`${sid}: ${movesText}` + (floater ? ` | floater groomer +${floater} h/week` : ''));\n  for (const d of DAYS) out.push({\n    week_of: weekOf, salon_id: sid, weekday: d, booked_hours: demand[d], current_hours: now,\n    suggested_hours: now + change[d], change_hours: change[d],\n    busy_now_pct: R(100 * demand[d] / now), busy_after_pct: R(100 * demand[d] / (now + change[d])),\n    moves: movesText, floater_needed_hours: floater, status: 'SUGGESTION - salon manager decides',\n  });\n}\nconst email = `Fellwerk staffing suggestion for the week of ${weekOf} (based on the last 8 weeks of bookings).\\n` +\n  `Same paid hours per salon, moved to the days customers book. Managers decide; works council rules apply.\\n\\n` + lines.join(\"\\n\");\nreturn out.map(o => ({ json: { ...o, email_body: email } }));",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "b397f910-e767-5876-bf0c-761df863c572",
+      "name": "Staffing plan (M3)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "staffing_plan"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "53b48c6d-13ad-5ece-a9cc-96d9bd19f7d4",
+      "name": "Save staffing plan",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1340,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "salon-manager@example.com",
+        "subject": "=Fellwerk staffing suggestion, week of {{ $json.week_of }}",
+        "emailType": "text",
+        "message": "={{ $json.email_body }}",
+        "options": {}
+      },
+      "id": "da941c21-c9eb-5079-9902-3e4812e836a8",
+      "name": "Email staffing plan",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        1000
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "## M3 Smart staffing (weekly)\nEvery Monday: last 8 weeks of bookings per salon and weekday → same paid hours, moved to the days customers book (e.g. 3 h Tue → Sat) → saved to the sheet and emailed to the managers. **Suggestion only: managers build the rota.**",
+        "height": 160,
+        "width": 560
+      },
+      "id": "3323cf58-2279-5acc-84af-6b05b27289e5",
+      "name": "Note staffing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        720
+      ]
+    },
+    {
+      "parameters": {
         "content": "## Fellwerk AI operations layer (Round 2)\n**M2 booking assistant:** message → real free slots + one add-on → draft reply → front desk confirms.\n**M3 staffing:** slots ranked quietest weekday first; flexible customers get Tue/Wed before Saturday; requested weekday logged for the staffing forecast.\n**M1 waitlist:** a cancellation frees the slot → offer drafted for the first matching waitlist customer.\n**Pilot: nothing is sent, booked or cancelled automatically.** Complaints, health, matted coats, anxious dogs, invented prices/slots and AI errors go to the salon manager.",
         "height": 260,
         "width": 640
@@ -571,6 +696,44 @@
         [
           {
             "node": "Reply to caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 7:00": {
+      "main": [
+        [
+          {
+            "node": "Get recent demand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recent demand": {
+      "main": [
+        [
+          {
+            "node": "Staffing plan (M3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Staffing plan (M3)": {
+      "main": [
+        [
+          {
+            "node": "Save staffing plan",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email staffing plan",
             "type": "main",
             "index": 0
           }

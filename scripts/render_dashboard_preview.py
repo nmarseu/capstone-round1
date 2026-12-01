@@ -25,7 +25,7 @@ def H(h):
 
 fig.text(0.02, Y(0.965), "Fellwerk: demand is growing, our capacity leaks away", fontsize=20, weight="bold", color=INK)
 fig.text(0.02, Y(0.94), "10 salons, Dec 2025 – Nov 2026. Coral = the problem, teal = proof that the fix works.  "
-         "M1 Fill every slot (1–2)  ·  M2 24/7 booking assistant (4–5, 7–8)  ·  M3 Smart staffing (3)",
+         "M1 Fill every slot (1–2)  ·  M2 24/7 booking assistant (4–5, 7–8)  ·  M3 Smart staffing (3, 9)",
          fontsize=11, color=MUTED)
 
 k = d[d.chart == "kpi"].sort_values("sort_order")
@@ -85,24 +85,34 @@ style(axs[5], "6. Registered dogs in Berlin (REAL data)")
 
 # 7 POC checks + 8 cost and speed (Round 2 LangSmith test)
 p = d[d.chart == "poc_checks"].sort_values("sort_order", ascending=False)
-ax7 = fig.add_axes([0.25, 0.035, 0.30, 0.135])
+ax7 = fig.add_axes([0.2, 0.035, 0.21, 0.135])
 ax7.barh(p["item"], p["value"], color=TEAL, height=0.6)
 for y, v in enumerate(p["value"]):
     ax7.text(v, y, f" {v:.0f}%", va="center", fontsize=9, color=INK)
 ax7.set_xlim(0, 115)
 ax7.set_xticks([])
 ax7.tick_params(axis="y", labelsize=9)
-style(ax7, "7. The booking assistant POC passes its checks (30 test messages)")
+style(ax7, "7. POC passes its checks (30 test messages)")
 q = d[d.chart == "poc_kpi"].sort_values("sort_order")
-fig.text(0.66, 0.175, "8. POC: cost and speed per message", fontsize=12, weight="bold", color=INK)
+fig.text(0.44, 0.175, "8. POC: cost and speed per message", fontsize=12, weight="bold", color=INK)
 for i, (_, r) in enumerate(q.iterrows()):
-    x = 0.66 + i * 0.11
-    fig.patches.append(plt.Rectangle((x, 0.06), 0.10, 0.09, transform=fig.transFigure, facecolor="#F5F7FA", edgecolor="none"))
+    x = 0.44 + i * 0.085
+    fig.patches.append(plt.Rectangle((x, 0.06), 0.08, 0.09, transform=fig.transFigure, facecolor="#F5F7FA", edgecolor="none"))
     fig.text(x + 0.008, 0.11, r.label.replace("EUR ", "€"), fontsize=18, weight="bold", color=TEAL)
     fig.text(x + 0.008, 0.075, r["item"].replace(" (average)", "").replace(", hand-labelled", ""), fontsize=8.5, color=MUTED)
 
+m3 = d[d.chart == "staffing_moves"].sort_values("sort_order")
+ax9 = fig.add_axes([0.73, 0.035, 0.25, 0.125])
+ax9.bar(m3["item"].str[:3], m3["value"], color=[TEAL if v > 0 else GREY for v in m3["value"]], width=0.6)
+ax9.axhline(0, color=MUTED, lw=1)
+for x, v in enumerate(m3["value"]):
+    ax9.text(x, v + (1 if v >= 0 else -3), f"{v:+.0f} h", ha="center", fontsize=9, color=INK)
+ax9.set_ylim(m3["value"].min() - 6, m3["value"].max() + 6)
+ax9.set_yticks([])
+style(ax9, "9. Staffing plan: move hours to busy days")
+
 fig.text(0.02, 0.008, "Data: appointments, messages, revenue = SYNTHETIC (no real customer data); chart 2 = output of the "
-         "no-show model on test months; charts 7–8 = LangSmith test (rule-based checks, measured cost). Berlin dogs = REAL (Berliner Finanzverwaltung via Berliner Kurier). "
+         "no-show model; 7–8 = LangSmith test; 9 = scripts/staffing_plan.py. Berlin dogs = REAL (Berliner Finanzverwaltung via Berliner Kurier). "
          "Sources: research/sector_research.md", fontsize=8.5, color=MUTED)
 out = ROOT / "dashboard/screenshots/dashboard_preview.png"
 out.parent.mkdir(parents=True, exist_ok=True)

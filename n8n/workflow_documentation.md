@@ -7,6 +7,7 @@
 - **M3 staffing:** the salon's free slots are ranked by how busy that weekday is (from 12 months of bookings). A **flexible customer** ("egal welcher Tag", "any day next week") gets **Tue/Wed first, Saturday last**, so Saturday stays for people who can only come then. Every requested weekday is saved in the `drafts` tab as a demand signal for the staffing forecast.
 - **M1 waitlist:** "cancel tomorrow's 9am" **frees that slot** and drafts an offer for the first matching person on the waitlist (same salon, fitting day, oldest first), saved in the `waitlist_offers` tab.
 - **Vet rule:** a vet is mentioned only for skin, wounds or illness. Matted, anxious and first-time dogs are groomer work.
+- **M3 weekly staffing plan (second trigger, every Monday 7:00):** reads the last 8 weeks of bookings per salon and weekday (`recent_demand` tab), keeps each salon's paid groomer hours, moves them to the days customers book (e.g. *5 h Wed → Sat*), flags salons that need a floater groomer, saves the plan to the `staffing_plan` tab and emails it to the managers. Same rule as [`scripts/staffing_plan.py`](../scripts/staffing_plan.py) (checked: identical output for all 50 salon-days). Suggestion only: managers build the rota.
 
 **Pilot rule: nothing is booked, cancelled or sent automatically.** Code does the deterministic parts (find the salon, rank slots, checks, waitlist match); the AI only understands the message and writes the draft.
 
@@ -39,7 +40,12 @@ New message (webhook) → Get free slots → Get weekday load → Get waitlist �
 | 14 | **Needs a person?** | IF | True when any check or the AI flagged the message (complaints, health, matted coats, anxious dogs, invented prices or slots, wrong wording, AI errors). |
 | 15 | **Alert salon manager (email)** | Gmail | Sends the message, why it was flagged, the (unsent) draft and any freed slot. |
 | 16 | **Reply to caller** | Respond to Webhook | Returns category, salon, requested day, slots, upsell, freed slot, waitlist status, flags and draft as JSON. |
-| — | Sticky note | Note | Explains the flow inside n8n. |
+| 17 | **Every Monday 7:00** | Schedule trigger | Starts the weekly staffing plan (M3). |
+| 18 | **Get recent demand** | Sheet tab `recent_demand` | Booked groomer hours per salon and weekday, last 8 weeks, plus groomer FTE and grooming tables. |
+| 19 | **Staffing plan (M3)** | Code | Same paid hours, spread by demand in whole hours (min 7.5 h, max tables × 10 h a day); moves like "3 h Tue → Sat"; floater flag when demand needs more than the paid hours at 85% busy. |
+| 20 | **Save staffing plan** | Sheet, append to `staffing_plan` | One row per salon and weekday: booked hours, current and suggested hours, busy % before/after, moves. |
+| 21 | **Email staffing plan** | Gmail (once) | One email with the moves for all 10 salons. |
+| — | Sticky notes | Note | Explain the flow inside n8n. |
 
 ## Set-up (≈ 10 minutes)
 1. Import `workflow.json`.
