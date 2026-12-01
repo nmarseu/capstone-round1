@@ -1,55 +1,70 @@
 # n8n workflow documentation
 
-**Files:** [`workflow.json`](workflow.json) (production: Google Sheets + Gmail) and [`workflow_demo.json`](workflow_demo.json) (runs anywhere with only an OpenAI credential; this is the one shown running below). Import in n8n via *⋯ → Import from URL / Import from File*.
-**Use case:** Module 2, the **24/7 AI booking assistant**. A customer writes on WhatsApp, Instagram, email or the web form → the workflow reads the real free slots from the booking calendar → the AI understands the request, proposes up to 3 real slots and one fitting add-on, and drafts the reply → checks run → the draft lands in the front-desk queue. **Pilot rule: nothing is booked or sent automatically.**
+**Files:** [`workflow.json`](workflow.json) (production: Google Sheets + Gmail) and [`workflow_demo.json`](workflow_demo.json) (same flow, runs with only an OpenAI credential). Both are built by [`scripts/build_n8n_workflow.py`](../scripts/build_n8n_workflow.py) from the same prompt and rules as [`scripts/enquiry_assistant.py`](../scripts/enquiry_assistant.py), so the LangSmith test measures what n8n runs.
+
+**Round 2: one workflow for the whole AI operations layer.** The booking assistant (M2) now also does part of the staffing (M3) and waitlist (M1) jobs:
+- **M2 booking assistant:** a message comes in on WhatsApp, Instagram, email or the web form → the AI understands it, proposes up to 3 **real** free slots and one fitting add-on, and drafts the reply → rule checks → the draft lands in the front-desk queue.
+- **M3 staffing:** the salon's free slots are ranked by how busy that weekday is (from 12 months of bookings). A **flexible customer** ("egal welcher Tag", "any day next week") gets **Tue/Wed first, Saturday last**, so Saturday stays for people who can only come then. Every requested weekday is saved in the `drafts` tab as a demand signal for the staffing forecast.
+- **M1 waitlist:** "cancel tomorrow's 9am" **frees that slot** and drafts an offer for the first matching person on the waitlist (same salon, fitting day, oldest first), saved in the `waitlist_offers` tab.
+- **Vet rule:** a vet is mentioned only for skin, wounds or illness. Matted, anxious and first-time dogs are groomer work.
+
+**Pilot rule: nothing is booked, cancelled or sent automatically.** Code does the deterministic parts (find the salon, rank slots, checks, waitlist match); the AI only understands the message and writes the draft.
 
 ```
-New message (webhook) → Get free slots (calendar sheet) → Prepare message → Empty message? ─yes→ Fallback ──────────┐
-                                                                               │no                                  │
-                                                                               ▼                                    ▼
-                                                        AI booking assistant (OpenAI) ─error→ Fallback ─→ Save draft to sheet → Needs a person? ─yes→ Alert salon manager (email)
-                                                                               │ok                         ▲                         │                 └→ Reply to caller
-                                                                               ▼                           │                         └no─────────────────→ Reply to caller
-                                                                     Parse + safety checks ────────────────┘
+New message (webhook) → Get free slots → Get weekday load → Get waitlist → Prepare message → Empty message? ─yes→ Fallback ─┐
+                                                                                                   │no                       │
+                                                                                                   ▼                         ▼
+                                                    AI booking assistant (OpenAI) ─error→ Fallback ──→ Save draft to sheet ─┬→ Slot freed? ─yes→ Waitlist offer row (M1) → Save waitlist offer
+                                                                   │ok                                  ▲                  │
+                                                                   ▼                                    │                  └→ Needs a person? ─yes→ Alert salon manager (Gmail) + Reply to caller
+                                               Parse + checks + staffing + waitlist ────────────────────┘                                   └no──→ Reply to caller
 ```
 
 ## What each node does
 | # | Node | Type | What it does |
 |---|---|---|---|
-| 1 | **New message (webhook)** | Webhook, POST `/fellwerk-enquiry` | Receives `{"message": "...", "channel": "whatsapp", "salon_id": "BER-PB"}`. In production the WhatsApp Business provider, Instagram, the web form and an email trigger post here. |
-| 2 | **Get free slots** | Google Sheets, read tab `free_slots` (runs once) | Reads the free slots from the booking calendar (salon, date, start time, max dog size). Demo data: `data/synthetic/free_slots.csv`. In production: the booking tool's API. |
-| 3 | **Prepare message** | Code | Trims the text, adds id and timestamp, flags empty messages, and builds the **system prompt**: rules + real price list + salon list + **today's live free slots**. The fixed part of the prompt is identical to `scripts/enquiry_assistant.py`, so the LangSmith test measures exactly this step. |
-| 4 | **Empty message?** | IF | Empty text (sticker, voice note) skips the AI and goes to manual handling. |
-| 5 | **AI booking assistant (OpenAI)** | HTTP Request → OpenAI `gpt-4o-mini`, JSON mode, temperature 0.2 | Returns category, breed, dog size, salon, language, **proposed_slots**, **upsell**, `needs_human` and the draft reply. Retries once; on error (key missing, OpenAI down, timeout) it uses the error output. |
-| 6 | **Parse + safety checks** | Code | **Rule-based checks, not AI grading AI:** unknown category → "other"; any € amount not on the price list → flagged; **any proposed slot not in the calendar → flagged**; AI's own `needs_human` → flagged. Adds token counts for cost tracking. Status is always "DRAFT – staff must review". |
-| 7 | **Fallback: manual handling** | Code | If the AI failed or the message was empty, the message is still saved, status "MANUAL – no AI draft". **No message is ever lost.** |
-| 8 | **Save draft to sheet** | Google Sheets, append to tab `drafts` | One row per message: text, category, details, proposed slots, upsell, draft, flags, tokens. This is the front desk's queue: pick a slot, book it, send. |
-| 9 | **Needs a person?** | IF | True for complaints, health/skin questions, matted coats, anxious dogs, invented prices or slots, AI errors. |
-| 10 | **Alert salon manager (email)** | Gmail | Sends the message, why it was flagged and the (unsent) draft to the salon manager. |
-| 11 | **Reply to caller** | Respond to Webhook | Returns category, status, proposed slots and draft as JSON (for testing and a future front-desk screen). |
+| 1 | **New message (webhook)** | Webhook, POST `/fellwerk-enquiry` | Receives `{"message": "...", "channel": "whatsapp", "salon_id": "BER-PB"}`. `salon_id` is optional: in production the WhatsApp number of a known customer gives their salon. |
+| 2 | **Get free slots** | Google Sheets, tab `free_slots` (runs once) | Free calendar slots (salon, weekday, date, start, max dog size). In production: the booking tool's API or a nightly export. |
+| 3 | **Get weekday load** | Google Sheets, tab `weekday_load` (runs once) | **M3 signal:** % of groomer time booked per salon and weekday (`data/synthetic/weekday_load.csv`, built by `scripts/build_m3_inputs.py`). |
+| 4 | **Get waitlist** | Google Sheets, tab `waitlist` (runs once) | **M1:** customers waiting for an earlier slot (salon, dog, preferred days, language, date added). |
+| 5 | **Prepare message** | Code | Finds the salon (customer record or words like "Kreuzberg", "Köln"), keeps **only that salon's slots** ranked **quietest day first** with a "quiet/busy day" tag, and builds the system prompt (rules + price list + salons + these slots). |
+| 6 | **Empty message?** | IF | Empty text (sticker, voice note) skips the AI and goes to manual handling. |
+| 7 | **AI booking assistant (OpenAI)** | HTTP Request → `gpt-4o-mini`, JSON mode, temperature 0.2 | Returns category, breed, size, dog name, salon, language, **requested_day** (weekday or "flexible"), **proposed_slots**, **cancelled_date/time**, upsell, `needs_human` and the draft. Retries once; on error it uses the error output. |
+| 8 | **Parse + checks + staffing + waitlist** | Code | **Rule checks, not AI grading AI:** unknown category; € amount not on the price list; slot not in the calendar; draft says booked/confirmed/cancelled; draft says "no slots" although the salon has some; vet mentioned without a health reason. **M3:** a flexible customer's slots are re-ordered quietest day first. **M1:** a cancellation with a time becomes a freed slot, matched to the waitlist, with a drafted offer. |
+| 9 | **Fallback: manual handling** | Code | AI failed or message empty: the message is still saved, status "MANUAL – no AI draft". **No message is ever lost.** |
+| 10 | **Save draft to sheet** | Google Sheets, append to `drafts` | One row per message: the front desk's queue, plus the demand log (`requested_day`) for M3. |
+| 11 | **Slot freed?** | IF | True when a cancellation freed a slot. |
+| 12 | **Waitlist offer row (M1)** | Code | Picks the columns for the waitlist tab. |
+| 13 | **Save waitlist offer** | Google Sheets, append to `waitlist_offers` | Freed slot, waitlist customer, dog and the drafted offer. The front desk confirms the cancellation, then sends it. |
+| 14 | **Needs a person?** | IF | True when any check or the AI flagged the message (complaints, health, matted coats, anxious dogs, invented prices or slots, wrong wording, AI errors). |
+| 15 | **Alert salon manager (email)** | Gmail | Sends the message, why it was flagged, the (unsent) draft and any freed slot. |
+| 16 | **Reply to caller** | Respond to Webhook | Returns category, salon, requested day, slots, upsell, freed slot, waitlist status, flags and draft as JSON. |
 | — | Sticky note | Note | Explains the flow inside n8n. |
 
 ## Set-up (≈ 10 minutes)
 1. Import `workflow.json`.
-2. Create credentials: **OpenAI** (API key), **Google Sheets** (OAuth), **Gmail** (OAuth); select them in nodes 2, 5, 8 and 10.
-3. Make a Google Sheet with two tabs: `free_slots` (paste `data/synthetic/free_slots.csv`) and `drafts` (empty). Put its URL in nodes 2 and 8 (`REPLACE_WITH_YOUR_SHEET_ID`).
-4. In node 10 change `salon-manager@example.com` to a real address.
-5. Click *Test workflow* and send:
+2. Create credentials: **OpenAI** (API key), **Google Sheets** (OAuth), **Gmail** (OAuth); select them in the OpenAI, Sheets and Gmail nodes.
+3. Make a Google Sheet with five tabs: `free_slots`, `weekday_load`, `waitlist` (paste the CSVs with the same names from `data/synthetic/`), `drafts` and `waitlist_offers` (header row only, see the columns in the Parse and Waitlist offer row nodes). Put its URL in the five Sheets nodes (the file points to the private Fellwerk sheet used for the Round 2 run).
+4. In the Gmail node change `salon-manager@example.com` to a real address.
+5. Click *Execute workflow* and send:
 ```bash
 curl -X POST https://<your-n8n>/webhook-test/fellwerk-enquiry \
   -H "Content-Type: application/json" \
-  -d '{"message":"Hallo, habt ihr diese Woche was frei in Kreuzberg? Golden Retriever, einmal komplett.","channel":"whatsapp"}'
+  -d '{"message":"Guten Morgen, Bella (Shih Tzu) braucht einen Schnitt, gerne Potsdam, egal welcher Tag nächste Woche.","channel":"whatsapp"}'
 ```
-Expected: category `booking_request`, salon `BER-KB`, 1–3 real Kreuzberg slots, upsell "De-shedding treatment", German draft with "ab 110 €". More test messages: `data/synthetic/enquiry_test_set.csv`.
+Expected: category `booking_request`, salon `POT-01`, requested day `flexible`, first slots on **Wednesday/Tuesday** (Potsdam's quietest days), not Saturday. A cancellation test: `{"message":"Hi! Need to cancel tomorrow's 9am for Coco, sorry","channel":"whatsapp","salon_id":"BER-PB"}` → freed slot `BER-PB 2026-12-01 09:00`, waitlist offer for the first matching customer. More test messages: `data/synthetic/enquiry_test_set.csv`.
 
 ## Why it is built this way
-- **Human in the loop:** the workflow ends at a draft. There is no "book" or "send" node on purpose for the pilot. After the pilot, a "confirm simple bookings" branch can be added for unflagged messages from known customers.
+- **Human in the loop:** the workflow ends at a draft, also for cancellations and waitlist offers. There is no "book" or "send" node on purpose for the pilot. After the pilot, a "confirm simple bookings" branch can be added for unflagged messages from known customers.
 - **Grounded:** prices and slots come from data, not from the model's imagination, and both are checked after the AI answers.
 - **Transparent:** every row shows what the AI read, what it proposed, why it was flagged and how many tokens it used; the Python twin is traced in LangSmith.
 - **Boring failures handled:** empty message, missing key, OpenAI down → the message still lands in the queue.
 - **GDPR:** only the message text is sent to OpenAI (no phone number or name fields); retention: delete after 90 days.
 
-## Tested: it runs (30 Nov 2026)
+## Tested: the production version runs (Round 2)
+*Added after the run on the bootcamp n8n: see below.*
+
+## Round 1: the demo version ran (30 Nov 2026)
 Imported into the Ironhack bootcamp n8n instance and run with the test message above.
 
 ![Green run in the bootcamp n8n](screenshots/01_bootcamp_n8n_run_green.png)

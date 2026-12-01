@@ -23,7 +23,7 @@
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
         },
         "sheetName": {
           "__rl": true,
@@ -41,20 +41,14 @@
         300
       ],
       "executeOnce": true,
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "REPLACE",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
         },
         "sheetName": {
           "__rl": true,
@@ -72,20 +66,14 @@
         300
       ],
       "executeOnce": true,
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "REPLACE",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
         },
         "sheetName": {
           "__rl": true,
@@ -103,13 +91,7 @@
         300
       ],
       "executeOnce": true,
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "REPLACE",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -181,13 +163,7 @@
       ],
       "onError": "continueErrorOutput",
       "retryOnFail": true,
-      "maxTries": 2,
-      "credentials": {
-        "openAiApi": {
-          "id": "REPLACE",
-          "name": "OpenAI account"
-        }
-      }
+      "maxTries": 2
     },
     {
       "parameters": {
@@ -221,7 +197,7 @@
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
         },
         "sheetName": {
           "__rl": true,
@@ -243,13 +219,7 @@
       "position": [
         1820,
         400
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "REPLACE",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -303,7 +273,7 @@
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
         },
         "sheetName": {
           "__rl": true,
@@ -325,13 +295,7 @@
       "position": [
         2540,
         120
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "REPLACE",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -381,13 +345,7 @@
       "position": [
         2300,
         420
-      ],
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "REPLACE",
-          "name": "Gmail account"
-        }
-      }
+      ]
     },
     {
       "parameters": {

@@ -195,21 +195,24 @@ def if_true(field, validation="loose"):
         "combinator": "and"}, "options": {}}
 
 
-SHEET = {"__rl": True, "mode": "url", "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"}
-GS_CRED = {"googleSheetsOAuth2Api": {"id": "REPLACE", "name": "Google Sheets account"}}
+# The Fellwerk production sheet used for the Round 2 run (private; to run it yourself, make a copy
+# with the same five tabs and put its URL here or in the five Sheets nodes).
+SHEET_URL = "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+SHEET = {"__rl": True, "mode": "url", "value": SHEET_URL}
+# No credential ids in the file: after import, n8n picks your own Google Sheets / Gmail / OpenAI credential.
 
 
 def read_tab(name, tab, pos):
     return node(name, "n8n-nodes-base.googleSheets", 4.5, pos, {
         "documentId": SHEET, "sheetName": {"__rl": True, "mode": "name", "value": tab}, "options": {}},
-        executeOnce=True, alwaysOutputData=True, credentials=GS_CRED)
+        executeOnce=True, alwaysOutputData=True)
 
 
 def append_tab(name, tab, pos):
     return node(name, "n8n-nodes-base.googleSheets", 4.5, pos, {
         "operation": "append", "documentId": SHEET, "sheetName": {"__rl": True, "mode": "name", "value": tab},
         "columns": {"mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": []},
-        "options": {}}, credentials=GS_CRED)
+        "options": {}})
 
 
 nodes = [
@@ -226,8 +229,7 @@ nodes = [
         "authentication": "predefinedCredentialType", "nodeCredentialType": "openAiApi",
         "sendBody": True, "specifyBody": "json", "jsonBody": OPENAI_BODY,
         "options": {"timeout": 30000}},
-        onError="continueErrorOutput", retryOnFail=True, maxTries=2,
-        credentials={"openAiApi": {"id": "REPLACE", "name": "OpenAI account"}}),
+        onError="continueErrorOutput", retryOnFail=True, maxTries=2),
     node("Parse + checks + staffing + waitlist", "n8n-nodes-base.code", 2, [1580, 340], {"jsCode": PARSE_JS}),
     node("Fallback: manual handling", "n8n-nodes-base.code", 2, [1580, 560], {"jsCode": FALLBACK_JS}),
     append_tab("Save draft to sheet", "drafts", [1820, 400]),
@@ -241,8 +243,7 @@ nodes = [
         "emailType": "text",
         "message": "=Customer message:\n{{ $json.message }}\n\nWhy flagged: {{ $json.check_notes }}\n\n"
                    "AI draft (not sent):\n{{ $json.draft_reply }}\n\nFreed slot: {{ $json.freed_slot || '-' }}",
-        "options": {}},
-        credentials={"gmailOAuth2": {"id": "REPLACE", "name": "Gmail account"}}),
+        "options": {}}),
     node("Reply to caller", "n8n-nodes-base.respondToWebhook", 1.1, [2300, 620], {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify({ category: $json.category, salon_id: $json.salon_id, "

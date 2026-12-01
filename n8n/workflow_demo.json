@@ -130,13 +130,7 @@
       ],
       "onError": "continueErrorOutput",
       "retryOnFail": true,
-      "maxTries": 2,
-      "credentials": {
-        "openAiApi": {
-          "id": "REPLACE",
-          "name": "OpenAI account"
-        }
-      }
+      "maxTries": 2
     },
     {
       "parameters": {
