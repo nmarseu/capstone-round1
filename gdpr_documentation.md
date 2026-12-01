@@ -69,7 +69,7 @@ The pilot needs a weekly n8n clean-up job for the 90-day rule (not in the MVP ye
 ## 6. Rights of the people (Art. 12–22)
 | Right | How |
 |---|---|
-| Information (Art. 13) | Privacy notice on the landing page, link in the WhatsApp greeting and email footer: what we collect, AI provider, retention, rights, DPO contact |
+| Information (Art. 13) | The landing page already says that an AI assistant prepares the reply and a person checks it. Still to add: a privacy notice on the landing page, link in the WhatsApp greeting and email footer: what we collect, AI provider, retention, rights, DPO contact |
 | Access, rectification, erasure (Art. 15–17) | Front desk finds the customer by contact in the sheet / booking tool; deletion removes rows in `drafts`, `dogs`, `waitlist`, `reminders` |
 | Objection (Art. 21) / withdraw consent (Art. 7(3)) | "STOP" or one tap in any reminder sets `reminder_consent = false` |
 | **Automated decisions (Art. 22)** | **Not triggered:** a person sends every reply and confirms every booking; the score only adds a reminder; managers build the real rota from the suggestion |
@@ -105,7 +105,7 @@ Two criteria are met, so we **do a short DPIA before the pilot** (planned in pha
 - [ ] DPAs signed: OpenAI, Google, n8n, WhatsApp provider; transfer basis checked.
 - [ ] Short DPIA done and filed.
 - [ ] Privacy notice (Art. 13) on the landing page and linked from WhatsApp and email.
-- [ ] **Landing page: the reminder checkbox must start un-ticked.** In the MVP it is pre-ticked, and pre-ticked boxes are not valid consent (CJEU C-673/17 *Planet49*). Also add the AI-disclosure line (AI Act Art. 50).
+- [x] **Landing page: the reminder checkbox starts un-ticked** (fixed 1 Dec 2026; pre-ticked boxes are not valid consent, CJEU C-673/17 *Planet49*), and the page says that an AI assistant prepares the reply and a person checks it (AI Act Art. 50).
 - [ ] Opt-out ("STOP") sets `reminder_consent = false`; proof of consent stored with a timestamp.
 - [ ] 90-day clean-up job for `drafts`, `error_log`, `waitlist_offers`, `reminders`.
 - [ ] Replace the open Apps Script bridge with authenticated access; webhook secret.

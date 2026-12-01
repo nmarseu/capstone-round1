@@ -117,12 +117,13 @@ footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
       </div>
       <div style="margin-top:14px"><label for="msg">Anything we should know? <span class="hint">(optional)</span></label>
         <textarea id="msg" placeholder="e.g. first visit, nervous with the dryer, coat a bit matted behind the ears"></textarea></div>
-      <label class="check" style="margin-top:14px"><input type="checkbox" id="remind" checked>
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="remind">
         Remind me when it's time for the next groom (about four weeks after the visit). You can stop this at any time.</label>
     </fieldset>
 
     <button class="primary" id="send" type="submit">Send booking request</button>
     <p class="note">This is a request, not a confirmed booking. Nothing is charged.</p>
+    <p class="note" id="ai-note">Your request is read by Fellwerk's AI assistant, which prepares a reply. A person from our team checks every reply and every booking before anything is sent.</p>
   </form>
 
   <div class="result" id="result" role="status" aria-live="polite"></div>
