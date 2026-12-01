@@ -1,6 +1,6 @@
 # n8n workflow documentation
 
-**Files:** [`workflow.json`](workflow.json) (production: Google Sheets + Gmail) and [`workflow_demo.json`](workflow_demo.json) (same flow, runs with only an OpenAI credential). Both are built by [`scripts/build_n8n_workflow.py`](../scripts/build_n8n_workflow.py) from the same prompt and rules as [`scripts/enquiry_assistant.py`](../scripts/enquiry_assistant.py), so the LangSmith test measures what n8n runs.
+**Files:** [`workflow.json`](workflow.json) (production: Google Sheets + Gmail nodes, for n8n with Google sign-in), [`workflow_appsscript.json`](workflow_appsscript.json) (the same production flow for n8n servers without Google sign-in, like the bootcamp server: Sheets and Gmail are reached through a small Google Apps Script, [`apps_script_sheet_api.gs`](apps_script_sheet_api.gs)) and [`workflow_demo.json`](workflow_demo.json) (same flow, runs with only an OpenAI credential). Both are built by [`scripts/build_n8n_workflow.py`](../scripts/build_n8n_workflow.py) from the same prompt and rules as [`scripts/enquiry_assistant.py`](../scripts/enquiry_assistant.py), so the LangSmith test measures what n8n runs.
 
 **Round 2: one workflow for the whole AI operations layer.** The booking assistant (M2) now also does part of the staffing (M3) and waitlist (M1) jobs:
 - **M2 booking assistant:** a message comes in on WhatsApp, Instagram, email or the web form → the AI understands it, proposes up to 3 **real** free slots and one fitting add-on, and drafts the reply → rule checks → the draft lands in the front-desk queue.
@@ -53,6 +53,12 @@ curl -X POST https://<your-n8n>/webhook-test/fellwerk-enquiry \
   -d '{"message":"Guten Morgen, Bella (Shih Tzu) braucht einen Schnitt, gerne Potsdam, egal welcher Tag nächste Woche.","channel":"whatsapp"}'
 ```
 Expected: category `booking_request`, salon `POT-01`, requested day `flexible`, first slots on **Wednesday/Tuesday** (Potsdam's quietest days), not Saturday. A cancellation test: `{"message":"Hi! Need to cancel tomorrow's 9am for Coco, sorry","channel":"whatsapp","salon_id":"BER-PB"}` → freed slot `BER-PB 2026-12-01 09:00`, waitlist offer for the first matching customer. More test messages: `data/synthetic/enquiry_test_set.csv`.
+
+### Set-up without Google sign-in in n8n (bootcamp server)
+The bootcamp n8n has no "Sign in with Google" for Sheets and Gmail. [`workflow_appsscript.json`](workflow_appsscript.json) is the same flow with one extra **Settings** node; the five Sheets nodes and the Gmail node are HTTP calls to a Google Apps Script web app bound to the sheet:
+1. In the Google Sheet: *Extensions → Apps Script*, paste [`apps_script_sheet_api.gs`](apps_script_sheet_api.gs), save; *Deploy → New deployment → Web app*, execute as **Me**, access **Anyone**; authorize; copy the web app URL.
+2. In n8n: import `workflow_appsscript.json`, paste the URL into **Settings**, pick the OpenAI credential, save, activate.
+The script can only read the three input tabs, append to `drafts` / `waitlist_offers`, and send the alert to the sheet owner's Gmail; customer text is never written as a formula.
 
 ## Why it is built this way
 - **Human in the loop:** the workflow ends at a draft, also for cancellations and waitlist offers. There is no "book" or "send" node on purpose for the pilot. After the pilot, a "confirm simple bookings" branch can be added for unflagged messages from known customers.

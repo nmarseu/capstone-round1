@@ -29,9 +29,10 @@ const body = $('New message (webhook)').first().json.body ?? {};
 const message = String(body.message ?? '').trim();
 const SALON_WORDS = %(salon_words)s;
 const DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const slots = $('Get free slots').all().map(i => i.json);
+const rows = n => $(n).all().flatMap(i => i.json.rows ?? [i.json]);  // Sheets rows or the Apps Script {rows: [...]}
+const slots = rows('Get free slots');
 const load = {};
-for (const i of $('Get weekday load').all()) load[`${i.json.salon_id}|${i.json.weekday}`] = Number(i.json.booked_pct);
+for (const r of rows('Get weekday load')) load[`${r.salon_id}|${r.weekday}`] = Number(r.booked_pct);
 // salon: from the customer record (WhatsApp number -> salon) or from words in the message
 let salon = String(body.salon_id ?? '');
 if (!salon) {
@@ -99,7 +100,7 @@ if (out.category === 'reschedule_cancel' && out.cancelled_date && out.cancelled_
   if (!salon) {
     wl.status = 'FREED - front desk finds the booking, then offers it to the waitlist';
   } else {
-    const w = $('Get waitlist').all().map(i => i.json)
+    const w = $('Get waitlist').all().flatMap(i => i.json.rows ?? [i.json])
       .filter(w => w.salon_id === salon && (w.preferred_days === 'any' || String(w.preferred_days).includes(wd)))
       .sort((a, b) => String(a.added_at).localeCompare(String(b.added_at)))[0];
     if (!w) wl.status = 'FREED - nobody on the waitlist fits, offer to customers due for a cut';
@@ -153,11 +154,12 @@ return [{ json: {
 }}];"""
 
 OFFER_ROW_JS = """// M1: one row for the 'waitlist_offers' tab. The front desk confirms the cancellation, then sends the offer.
-return $input.all().map(i => ({ json: {
-  created_at: i.json.received_at, from_message_id: i.json.message_id, freed_slot: i.json.freed_slot,
-  waitlist_id: i.json.waitlist_id, customer: i.json.waitlist_customer, dog: i.json.waitlist_dog,
-  offer_draft: i.json.waitlist_offer_draft, status: i.json.waitlist_status,
-}}));"""
+const d = $('Draft ready').item.json;
+return { json: {
+  created_at: d.received_at, from_message_id: d.message_id, freed_slot: d.freed_slot,
+  waitlist_id: d.waitlist_id, customer: d.waitlist_customer, dog: d.waitlist_dog,
+  offer_draft: d.waitlist_offer_draft, status: d.waitlist_status,
+}};"""
 
 fmt = {
     "salon_words": json.dumps(ea.SALON_WORDS, ensure_ascii=False),
@@ -202,6 +204,12 @@ SHEET = {"__rl": True, "mode": "url", "value": SHEET_URL}
 # No credential ids in the file: after import, n8n picks your own Google Sheets / Gmail / OpenAI credential.
 
 
+D = "$('Draft ready').item.json"
+ALERT_SUBJECT = "Fellwerk: message needs a person ({{ %s.category }}, {{ %s.salon_id || 'salon unknown' }})" % (D, D)
+ALERT_BODY = ("Customer message:\n{{ %s.message }}\n\nWhy flagged: {{ %s.check_notes }}\n\n"
+              "AI draft (not sent):\n{{ %s.draft_reply }}\n\nFreed slot: {{ %s.freed_slot || '-' }}" % (D, D, D, D))
+
+
 def read_tab(name, tab, pos):
     return node(name, "n8n-nodes-base.googleSheets", 4.5, pos, {
         "documentId": SHEET, "sheetName": {"__rl": True, "mode": "name", "value": tab}, "options": {}},
@@ -232,25 +240,24 @@ nodes = [
         onError="continueErrorOutput", retryOnFail=True, maxTries=2),
     node("Parse + checks + staffing + waitlist", "n8n-nodes-base.code", 2, [1580, 340], {"jsCode": PARSE_JS}),
     node("Fallback: manual handling", "n8n-nodes-base.code", 2, [1580, 560], {"jsCode": FALLBACK_JS}),
-    append_tab("Save draft to sheet", "drafts", [1820, 400]),
-    node("Slot freed?", "n8n-nodes-base.if", 2, [2060, 200], if_true("Boolean($json.freed_slot)")),
-    node("Waitlist offer row (M1)", "n8n-nodes-base.code", 2, [2300, 120], {"jsCode": OFFER_ROW_JS}),
+    node("Draft ready", "n8n-nodes-base.noOp", 1, [1760, 400], {}),
+    append_tab("Save draft to sheet", "drafts", [1960, 400]),
+    node("Slot freed?", "n8n-nodes-base.if", 2, [2160, 200], if_true("Boolean($('Draft ready').item.json.freed_slot)")),
+    node("Waitlist offer row (M1)", "n8n-nodes-base.code", 2, [2300, 120], {"jsCode": OFFER_ROW_JS, "mode": "runOnceForEachItem"}),
     append_tab("Save waitlist offer", "waitlist_offers", [2540, 120]),
-    node("Needs a person?", "n8n-nodes-base.if", 2, [2060, 500], if_true("$json.needs_human")),
+    node("Needs a person?", "n8n-nodes-base.if", 2, [2060, 500], if_true("$('Draft ready').item.json.needs_human")),
     node("Alert salon manager (email)", "n8n-nodes-base.gmail", 2.1, [2300, 420], {
         "sendTo": "salon-manager@example.com",
-        "subject": "=Fellwerk: message needs a person ({{ $json.category }}, {{ $json.salon_id || 'salon unknown' }})",
+        "subject": "=" + ALERT_SUBJECT,
         "emailType": "text",
-        "message": "=Customer message:\n{{ $json.message }}\n\nWhy flagged: {{ $json.check_notes }}\n\n"
-                   "AI draft (not sent):\n{{ $json.draft_reply }}\n\nFreed slot: {{ $json.freed_slot || '-' }}",
+        "message": "=" + ALERT_BODY,
         "options": {}}),
     node("Reply to caller", "n8n-nodes-base.respondToWebhook", 1.1, [2300, 620], {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ category: $json.category, salon_id: $json.salon_id, "
-                        "requested_day: $json.requested_day, proposed_slots: $json.proposed_slots, upsell: $json.upsell, "
-                        "freed_slot: $json.freed_slot, waitlist_status: $json.waitlist_status, waitlist_id: $json.waitlist_id, "
-                        "needs_human: $json.needs_human, check_notes: $json.check_notes, status: $json.status, "
-                        "draft_reply: $json.draft_reply }) }}",
+        "responseBody": "={{ JSON.stringify((({ category, salon_id, requested_day, proposed_slots, upsell, freed_slot, "
+                        "waitlist_status, waitlist_id, needs_human, check_notes, status, draft_reply }) => ({ category, salon_id, "
+                        "requested_day, proposed_slots, upsell, freed_slot, waitlist_status, waitlist_id, needs_human, check_notes, "
+                        "status, draft_reply }))($('Draft ready').item.json)) }}",
         "options": {}}),
     node("Note", "n8n-nodes-base.stickyNote", 1, [-40, -40], {
         "content": "## Fellwerk AI operations layer (Round 2)\n"
@@ -277,8 +284,9 @@ connections = {
     "Empty message?": {"main": [link(0, "Fallback: manual handling"), link(0, "AI booking assistant (OpenAI)")]},
     "AI booking assistant (OpenAI)": {"main": [link(0, "Parse + checks + staffing + waitlist"),
                                                link(0, "Fallback: manual handling")]},
-    "Parse + checks + staffing + waitlist": {"main": [link(0, "Save draft to sheet")]},
-    "Fallback: manual handling": {"main": [link(0, "Save draft to sheet")]},
+    "Parse + checks + staffing + waitlist": {"main": [link(0, "Draft ready")]},
+    "Fallback: manual handling": {"main": [link(0, "Draft ready")]},
+    "Draft ready": {"main": [link(0, "Save draft to sheet")]},
     "Save draft to sheet": {"main": [link(0, "Slot freed?", "Needs a person?")]},
     "Slot freed?": {"main": [link(0, "Waitlist offer row (M1)"), []]},
     "Waitlist offer row (M1)": {"main": [link(0, "Save waitlist offer")]},
@@ -316,9 +324,10 @@ DEMO_CODE = {
     "Save waitlist offer": "// Demo: in workflow.json this row is appended to the 'waitlist_offers' Google Sheet.\n"
                            "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'waitlist offers (demo)' } }));",
     "Alert salon manager (email)": "// Demo: in workflow.json this is a Gmail message to the salon manager.\n"
-                                   "return $input.all().map(i => ({ json: { to: 'salon manager', "
-                                   "subject: `Fellwerk: message needs a person (${i.json.category}, ${i.json.salon_id || 'salon unknown'})`, "
-                                   "why: i.json.check_notes, draft_not_sent: i.json.draft_reply } }));",
+                                   "const d = $('Draft ready').first().json;\n"
+                                   "return [{ json: { to: 'salon manager', "
+                                   "subject: `Fellwerk: message needs a person (${d.category}, ${d.salon_id || 'salon unknown'})`, "
+                                   "why: d.check_notes, draft_not_sent: d.draft_reply } }];",
 }
 
 demo_nodes = copy.deepcopy(nodes)
@@ -342,3 +351,62 @@ demo = {"name": NAME + " DEMO", "nodes": demo_nodes, "connections": connections,
         "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
 (ROOT / "n8n/workflow_demo.json").write_text(json.dumps(demo, indent=2, ensure_ascii=False), encoding="utf-8")
 print("wrote n8n/workflow_demo.json with", len(demo_nodes), "nodes")
+
+# ---------------------------------------------------------------------------
+# Apps Script variant: for n8n servers where "Sign in with Google" is not available (e.g. the bootcamp
+# server). Same flow; the five Google Sheets nodes and the Gmail node become HTTP calls to a small
+# Google Apps Script web app bound to the sheet (n8n/apps_script_sheet_api.gs), which reads the tabs,
+# appends rows and sends the alert with the owner's Gmail. Paste the web app URL once, in "Settings".
+API = "$('Settings').first().json.sheet_api"
+
+
+def http_get(name, tab, pos):
+    return node(name, "n8n-nodes-base.httpRequest", 4.2, pos, {
+        "url": "={{ %s }}?tab=%s" % (API, tab), "options": {"timeout": 30000}},
+        executeOnce=True, retryOnFail=True, maxTries=2)
+
+
+def http_post(name, body, pos):
+    return node(name, "n8n-nodes-base.httpRequest", 4.2, pos, {
+        "method": "POST", "url": "={{ %s }}" % API, "sendBody": True, "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(" + body + ") }}", "options": {"timeout": 30000}},
+        retryOnFail=True, maxTries=2)
+
+
+AS_NODES = {
+    "Get free slots": lambda p: http_get("Get free slots", "free_slots", p),
+    "Get weekday load": lambda p: http_get("Get weekday load", "weekday_load", p),
+    "Get waitlist": lambda p: http_get("Get waitlist", "waitlist", p),
+    "Save draft to sheet": lambda p: http_post("Save draft to sheet", "{ action: 'append', tab: 'drafts', row: $json }", p),
+    "Save waitlist offer": lambda p: http_post("Save waitlist offer", "{ action: 'append', tab: 'waitlist_offers', row: $json }", p),
+    "Alert salon manager (email)": lambda p: http_post(
+        "Alert salon manager (email)",
+        "(d => ({ action: 'alert', subject: 'Fellwerk: message needs a person (' + d.category + ', ' + "
+        "(d.salon_id || 'salon unknown') + ')', body: 'Customer message:\\n' + d.message + '\\n\\nWhy flagged: ' + "
+        "d.check_notes + '\\n\\nAI draft (not sent):\\n' + d.draft_reply + '\\n\\nFreed slot: ' + (d.freed_slot || '-') }))"
+        "($('Draft ready').item.json)", p),
+}
+as_nodes = []
+for n in copy.deepcopy(nodes):
+    if n["name"] in AS_NODES:
+        n = AS_NODES[n["name"]](n["position"])
+    elif n["name"] == "Note":
+        n["parameters"]["content"] += ("\n\n**Google via Apps Script:** for n8n servers without Google sign-in. "
+                                       "Paste the Apps Script web app URL in **Settings** (n8n/apps_script_sheet_api.gs).")
+        n["parameters"]["height"] = 330
+    elif n["type"] == "n8n-nodes-base.webhook":
+        n["parameters"]["path"] = "fellwerk-enquiry-gs"
+        n["webhookId"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "fellwerk-webhook-gs"))
+    n["id"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "gs-" + n["name"]))
+    as_nodes.append(n)
+as_nodes.insert(1, node("Settings", "n8n-nodes-base.set", 3.4, [110, 480], {
+    "assignments": {"assignments": [{"id": str(uuid.uuid5(uuid.NAMESPACE_DNS, "sheet_api")), "name": "sheet_api",
+                                     "value": "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL", "type": "string"}]},
+    "options": {}}))
+as_conn = copy.deepcopy(connections)
+as_conn["New message (webhook)"] = {"main": [link(0, "Settings")]}
+as_conn["Settings"] = {"main": [link(0, "Get free slots")]}
+wf_as = {"name": NAME + " (Google via Apps Script)", "nodes": as_nodes, "connections": as_conn,
+         "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
+(ROOT / "n8n/workflow_appsscript.json").write_text(json.dumps(wf_as, indent=2, ensure_ascii=False), encoding="utf-8")
+print("wrote n8n/workflow_appsscript.json with", len(as_nodes), "nodes")
