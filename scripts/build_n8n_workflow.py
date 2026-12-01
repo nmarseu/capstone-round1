@@ -61,6 +61,8 @@ return [{ json: {
   received_at: new Date().toISOString(),
   message,
   contact: String(body.contact ?? body.customer_phone ?? ''),
+  customer_name: String(body.customer_name ?? ''),
+  form: body.form ?? null,  // landing page: dog, breed, size, service and the slot the customer picked
   is_empty: message.length === 0,
   input_problem,
   system_prompt: %(base_prompt)s + section,
@@ -73,6 +75,7 @@ PARSE_JS = """// Parse the AI answer, then deterministic rules (no AI grading AI
 // safety checks (M2), quietest-day-first for flexible customers (M3), freed slot -> waitlist offer (M1).
 const CATEGORIES = %(categories)s;
 const VALID_PRICES = %(prices)s;
+const SALON_NAMES = %(salon_names)s;
 const CONFIRM = new RegExp(%(confirm)s, 'i');
 const NO_SLOTS = new RegExp(%(no_slots)s, 'i');
 const VET = new RegExp(%(vet)s, 'i');
@@ -84,7 +87,7 @@ catch (e) { out = { category: 'other', needs_human: true, draft_reply: '', error
 const notes = [];
 if (!CATEGORIES.includes(out.category)) { out.category = 'other'; notes.push('unknown category'); }
 const salon = out.salon_id || input.salon_hint;
-const reply = String(out.draft_reply ?? '');
+let reply = String(out.draft_reply ?? '');
 const amounts = [...reply.matchAll(/(\\d{2,3})\\s?(?:€|EUR|Euro)/g)].map(m => Number(m[1]));
 const invented = amounts.filter(a => !VALID_PRICES.includes(a));
 if (invented.length) notes.push(`price not on list: ${invented.join(', ')}`);
@@ -95,6 +98,40 @@ if (fake.length) notes.push(`slot not in calendar: ${fake.join(', ')}`);
 if (out.requested_day === 'flexible' && slots.length) {
   const L = s => input.load[`${salon}|${input.slot_weekday[s] ?? 'Sat'}`] ?? 100;
   slots = [...slots].sort((a, b) => L(a) - L(b) || a.localeCompare(b));
+}
+// The draft must show the proposed times. If the AI only wrote "tell us which slot suits you" without the
+// times, add them (real slots from the calendar, already in quiet-day order) before that sentence.
+const DE = { Tue: 'Di', Wed: 'Mi', Thu: 'Do', Fri: 'Fr', Sat: 'Sa' };
+const realSlots = slots.filter(x => x in input.slot_weekday);
+if (realSlots.length && !realSlots.some(x => reply.includes(x.split(' ')[2]))) {
+  const de = (out.language || '') === 'de' || /Fellwerk-Team/.test(reply);
+  const list = realSlots.map(x => {
+    const [, d, t] = x.split(' '), wd = input.slot_weekday[x];
+    return de ? `${DE[wd]} ${d.slice(8)}.${d.slice(5, 7)}. um ${t}` : `${wd} ${Number(d.slice(8))} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(d.slice(5, 7)) - 1]} at ${t}`;
+  }).join(', ');
+  const line = de ? `Freie Termine: ${list}. ` : `Free slots: ${list}. `;
+  const at = reply.search(/Sag uns kurz|Tell us which|Ihr Fellwerk-Team|Your Fellwerk team/);
+  reply = at >= 0 ? reply.slice(0, at) + line + reply.slice(at) : reply + ' ' + line;
+}
+// Landing page: the customer already picked a real free slot. Keep exactly that slot and use a fixed
+// "we are holding it, the front desk confirms" draft, instead of asking them to choose again.
+const form = input.form || {};
+const picked = String(form.preferred_slot ?? '');
+if (input.channel === 'landing_page' && picked && !picked.startsWith('any')) {
+  if (picked in input.slot_weekday) {
+    const [, date, time] = picked.split(' ');
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const when = `${input.slot_weekday[picked]} ${Number(date.slice(8))} ${MON[Number(date.slice(5, 7)) - 1]} at ${time}`;
+    slots = [picked];
+    out.requested_day = input.slot_weekday[picked];
+    out.category = 'booking_request';
+    out.language = 'en';
+    reply = `Hi ${input.customer_name || 'there'}, thanks for your request: ${form.service || 'a groom'} for ` +
+      `${form.dog_name || 'your dog'} at ${SALON_NAMES[salon] || 'Fellwerk'} on ${when}. We are holding this slot for you ` +
+      `and our front desk will confirm it by message, usually within 2 hours. Your Fellwerk team`;
+  } else {
+    notes.push(`picked slot no longer free: ${picked}`);
+  }
 }
 if (CONFIRM.test(reply)) notes.push('draft says booked/confirmed/cancelled');
 if (NO_SLOTS.test(reply) && input.salon_slot_count > 0) notes.push('draft says no slots, calendar has some');
@@ -251,6 +288,7 @@ fmt = {
     "base_prompt": json.dumps(ea.BASE_PROMPT, ensure_ascii=False),
     "categories": json.dumps(ea.CATEGORIES),
     "prices": json.dumps(ea.PRICES),
+    "salon_names": json.dumps({r["salon_id"]: r["salon_name"] for r in csv.DictReader(open(ROOT / "data/synthetic/salons.csv", encoding="utf-8"))}, ensure_ascii=False),
     "confirm": json.dumps(ea.CONFIRM_WORDS.pattern),
     "no_slots": json.dumps(ea.NO_SLOT_WORDS.pattern, ensure_ascii=False),
     "vet": json.dumps(ea.VET_WORDS.pattern, ensure_ascii=False),
