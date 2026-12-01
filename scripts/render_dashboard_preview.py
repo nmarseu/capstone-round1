@@ -14,10 +14,18 @@ CORAL, TEAL, GREY, INK, MUTED = "#D9603F", "#00968A", "#8A96A3", "#1F2933", "#52
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "axes.edgecolor": "#CBD2D9",
                      "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": INK})
 
-fig = plt.figure(figsize=(16, 10.5), dpi=150, facecolor="white")
-fig.text(0.02, 0.965, "Fellwerk: demand is growing, our capacity leaks away", fontsize=20, weight="bold", color=INK)
-fig.text(0.02, 0.94, "10 salons, Dec 2025 – Nov 2026. Coral = the problem, teal = what fixes it.  "
-         "M1 Fill every slot (1–2)  ·  M2 24/7 booking assistant (4–5)  ·  M3 Smart staffing (3)",
+fig = plt.figure(figsize=(16, 13.5), dpi=150, facecolor="white")
+# Round 2: the Round 1 layout sits in the top 78% of the page, the POC row below it.
+def Y(y):
+    return 0.215 + 0.785 * y
+
+
+def H(h):
+    return 0.785 * h
+
+fig.text(0.02, Y(0.965), "Fellwerk: demand is growing, our capacity leaks away", fontsize=20, weight="bold", color=INK)
+fig.text(0.02, Y(0.94), "10 salons, Dec 2025 – Nov 2026. Coral = the problem, teal = proof that the fix works.  "
+         "M1 Fill every slot (1–2)  ·  M2 24/7 booking assistant (4–5, 7–8)  ·  M3 Smart staffing (3)",
          fontsize=11, color=MUTED)
 
 k = d[d.chart == "kpi"].sort_values("sort_order")
@@ -26,10 +34,10 @@ labels = ["lost to empty slots / year", "of booked slots lost", "salon-days over
 for i, ((_, r), lab) in enumerate(zip(k.iterrows(), labels)):
     x = 0.02 + i * 0.163
     v = {"EUR": "€{:,.0f}", "%": "{:.0f}%", "customers": "{:,.0f}"}[r.unit].format(r.value)
-    fig.patches.append(plt.Rectangle((x, 0.80), 0.152, 0.11, transform=fig.transFigure,
+    fig.patches.append(plt.Rectangle((x, Y(0.80)), 0.152, H(0.11), transform=fig.transFigure,
                                      facecolor="#F5F7FA", edgecolor="none"))
-    fig.text(x + 0.01, 0.855, v, fontsize=22, weight="bold", color=CORAL)
-    fig.text(x + 0.01, 0.82, lab, fontsize=10, color=MUTED)
+    fig.text(x + 0.01, Y(0.855), v, fontsize=22, weight="bold", color=CORAL)
+    fig.text(x + 0.01, Y(0.82), lab, fontsize=10, color=MUTED)
 
 
 def style(ax, title):
@@ -47,7 +55,7 @@ def hbar(ax, chart, color, title, fmtv="{:,.0f}"):
     ax.set_xlim(0, s["value"].max() * 1.3)
 
 
-axs = [fig.add_axes(r) for r in ([0.12, 0.43, 0.20, 0.30], [0.44, 0.43, 0.20, 0.30], [0.72, 0.43, 0.26, 0.30],
+axs = [fig.add_axes([r[0], Y(r[1]), r[2], H(r[3])]) for r in ([0.12, 0.43, 0.20, 0.30], [0.44, 0.43, 0.20, 0.30], [0.72, 0.43, 0.26, 0.30],
                                  [0.05, 0.06, 0.30, 0.28], [0.44, 0.06, 0.20, 0.28], [0.72, 0.06, 0.26, 0.28])]
 hbar(axs[0], "lost_revenue_by_salon", CORAL, "1. Empty slots cost €260k a year", "€{:,.0f}")
 hbar(axs[1], "no_show_by_risk_group", TEAL, "2. The risk score finds the no-shows", "{:.1f}% no-show")
@@ -75,8 +83,26 @@ for x, v in zip(b["item"], b["value"]):
 axs[5].set_ylim(100000, 140000)
 style(axs[5], "6. Registered dogs in Berlin (REAL data)")
 
+# 7 POC checks + 8 cost and speed (Round 2 LangSmith test)
+p = d[d.chart == "poc_checks"].sort_values("sort_order", ascending=False)
+ax7 = fig.add_axes([0.25, 0.035, 0.30, 0.135])
+ax7.barh(p["item"], p["value"], color=TEAL, height=0.6)
+for y, v in enumerate(p["value"]):
+    ax7.text(v, y, f" {v:.0f}%", va="center", fontsize=9, color=INK)
+ax7.set_xlim(0, 115)
+ax7.set_xticks([])
+ax7.tick_params(axis="y", labelsize=9)
+style(ax7, "7. The booking assistant POC passes its checks (30 test messages)")
+q = d[d.chart == "poc_kpi"].sort_values("sort_order")
+fig.text(0.66, 0.175, "8. POC: cost and speed per message", fontsize=12, weight="bold", color=INK)
+for i, (_, r) in enumerate(q.iterrows()):
+    x = 0.66 + i * 0.11
+    fig.patches.append(plt.Rectangle((x, 0.06), 0.10, 0.09, transform=fig.transFigure, facecolor="#F5F7FA", edgecolor="none"))
+    fig.text(x + 0.008, 0.11, r.label.replace("EUR ", "€"), fontsize=18, weight="bold", color=TEAL)
+    fig.text(x + 0.008, 0.075, r["item"].replace(" (average)", "").replace(", hand-labelled", ""), fontsize=8.5, color=MUTED)
+
 fig.text(0.02, 0.008, "Data: appointments, messages, revenue = SYNTHETIC (no real customer data); chart 2 = output of the "
-         "no-show model on test months. Berlin dogs = REAL (Berliner Finanzverwaltung via Berliner Kurier). "
+         "no-show model on test months; charts 7–8 = LangSmith test (rule-based checks, measured cost). Berlin dogs = REAL (Berliner Finanzverwaltung via Berliner Kurier). "
          "Sources: research/sector_research.md", fontsize=8.5, color=MUTED)
 out = ROOT / "dashboard/screenshots/dashboard_preview.png"
 out.parent.mkdir(parents=True, exist_ok=True)

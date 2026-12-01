@@ -1,52 +1,63 @@
-chart,item,sort_order,value,unit,data_label,source
-kpi,Revenue lost to no-shows + late cancellations / year,1,260474.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-kpi,Booked slots lost,2,12.7,%,synthetic,synthetic (scripts/generate_synthetic_data.py)
-kpi,Salon-days overbooked (demand turned away),3,22.9,%,synthetic,synthetic (scripts/generate_synthetic_data.py)
-kpi,Salon-days under 70% busy (groomers idle),4,27.4,%,synthetic,synthetic (scripts/generate_synthetic_data.py)
-kpi,Customers not back for 12+ weeks,5,2737.0,customers,synthetic,synthetic (scripts/generate_synthetic_data.py)
-kpi,Customer messages arriving when salons are closed,6,22.2,%,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Prenzlauer Berg,1,44052.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Charlottenburg,2,37957.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Friedrichshain,3,29209.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Steglitz,4,28143.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Kreuzberg,5,26758.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Hamburg Eimsbuettel,6,26726.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Muenchen Schwabing,7,24065.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Koeln Ehrenfeld,8,16116.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Potsdam,9,14854.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-lost_revenue_by_salon,Leipzig,10,12594.0,EUR,synthetic,synthetic (scripts/generate_synthetic_data.py)
-no_show_by_risk_group,High risk,3,13.5,% no-show,synthetic + model output,scripts/no_show_model.py (test set Sep-Nov 2026)
-no_show_by_risk_group,Low risk,1,6.2,% no-show,synthetic + model output,scripts/no_show_model.py (test set Sep-Nov 2026)
-no_show_by_risk_group,Medium risk,2,9.3,% no-show,synthetic + model output,scripts/no_show_model.py (test set Sep-Nov 2026)
-utilisation_by_weekday,Tuesday,1,76.5,% of groomer time booked,synthetic,synthetic (scripts/generate_synthetic_data.py)
-utilisation_by_weekday,Wednesday,2,76.1,% of groomer time booked,synthetic,synthetic (scripts/generate_synthetic_data.py)
-utilisation_by_weekday,Thursday,3,80.5,% of groomer time booked,synthetic,synthetic (scripts/generate_synthetic_data.py)
-utilisation_by_weekday,Friday,4,88.1,% of groomer time booked,synthetic,synthetic (scripts/generate_synthetic_data.py)
-utilisation_by_weekday,Saturday,5,95.6,% of groomer time booked,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,06:00,6,486.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,07:00,7,1403.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,08:00,8,2532.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,09:00,9,3393.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,10:00,10,4286.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,11:00,11,5254.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,12:00,12,5560.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,13:00,13,5012.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,14:00,14,4585.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,15:00,15,4029.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,16:00,16,3430.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,17:00,17,2828.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,18:00,18,2325.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,19:00,19,1814.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,20:00,20,1336.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,21:00,21,778.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_hour,22:00,22,266.0,messages,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_channel,WhatsApp,1,16156.0,messages / year,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_channel,Phone,2,14921.0,messages / year,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_channel,Instagram DM,3,7451.0,messages / year,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_channel,Web form,4,5905.0,messages / year,synthetic,synthetic (scripts/generate_synthetic_data.py)
-messages_by_channel,Email,5,4884.0,messages / year,synthetic,synthetic (scripts/generate_synthetic_data.py)
-berlin_dogs,2019,2019,111000.0,dogs,real,https://www.berliner-kurier.de/berlin/trotz-weniger-steuereinnahmen-berlin-hat-immer-mehr-hunde-li.2203562
-berlin_dogs,2020,2020,117200.0,dogs,real,https://www.berliner-kurier.de/berlin/trotz-weniger-steuereinnahmen-berlin-hat-immer-mehr-hunde-li.2203562
-berlin_dogs,2021,2021,123900.0,dogs,real,https://www.berliner-kurier.de/berlin/trotz-weniger-steuereinnahmen-berlin-hat-immer-mehr-hunde-li.2203562
-berlin_dogs,2022,2022,130000.0,dogs,real,https://www.berliner-kurier.de/berlin/trotz-weniger-steuereinnahmen-berlin-hat-immer-mehr-hunde-li.2203562
-berlin_dogs,2023,2023,131440.0,dogs,real,https://steuerzahler.de/aktuelles/detail/immer-mehr-hunde-in-berlin/
+chart,item,sort_order,value,unit,label,data_label,source
+kpi,Revenue lost to no-shows + late cancellations / year,1,260474.0,EUR,EUR 260k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+kpi,Booked slots lost,2,12.7,%,12.7%,synthetic,synthetic (scripts/generate_synthetic_data.py)
+kpi,Salon-days overbooked (demand turned away),3,22.9,%,22.9%,synthetic,synthetic (scripts/generate_synthetic_data.py)
+kpi,Salon-days under 70% busy (groomers idle),4,27.4,%,27.4%,synthetic,synthetic (scripts/generate_synthetic_data.py)
+kpi,Customers not back for 12+ weeks,5,2737.0,customers,"2,737",synthetic,synthetic (scripts/generate_synthetic_data.py)
+kpi,Customer messages arriving when salons are closed,6,22.2,%,22.2%,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Prenzlauer Berg,1,44052.0,EUR,EUR 44k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Charlottenburg,2,37957.0,EUR,EUR 38k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Friedrichshain,3,29209.0,EUR,EUR 29k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Steglitz,4,28143.0,EUR,EUR 28k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Kreuzberg,5,26758.0,EUR,EUR 27k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Hamburg Eimsbuettel,6,26726.0,EUR,EUR 27k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Muenchen Schwabing,7,24065.0,EUR,EUR 24k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Koeln Ehrenfeld,8,16116.0,EUR,EUR 16k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Potsdam,9,14854.0,EUR,EUR 15k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+lost_revenue_by_salon,Leipzig,10,12594.0,EUR,EUR 13k,synthetic,synthetic (scripts/generate_synthetic_data.py)
+no_show_by_risk_group,High risk,3,13.5,% no-show,13.5%,synthetic + model output,scripts/no_show_model.py (test set Sep-Nov 2026)
+no_show_by_risk_group,Low risk,1,6.2,% no-show,6.2%,synthetic + model output,scripts/no_show_model.py (test set Sep-Nov 2026)
+no_show_by_risk_group,Medium risk,2,9.3,% no-show,9.3%,synthetic + model output,scripts/no_show_model.py (test set Sep-Nov 2026)
+utilisation_by_weekday,Tuesday,1,76.5,% of groomer time booked,76%,synthetic,synthetic (scripts/generate_synthetic_data.py)
+utilisation_by_weekday,Wednesday,2,76.1,% of groomer time booked,76%,synthetic,synthetic (scripts/generate_synthetic_data.py)
+utilisation_by_weekday,Thursday,3,80.5,% of groomer time booked,80%,synthetic,synthetic (scripts/generate_synthetic_data.py)
+utilisation_by_weekday,Friday,4,88.1,% of groomer time booked,88%,synthetic,synthetic (scripts/generate_synthetic_data.py)
+utilisation_by_weekday,Saturday,5,95.6,% of groomer time booked,96%,synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,06:00,6,486.0,messages,486,synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,07:00,7,1403.0,messages,"1,403",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,08:00,8,2532.0,messages,"2,532",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,09:00,9,3393.0,messages,"3,393",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,10:00,10,4286.0,messages,"4,286",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,11:00,11,5254.0,messages,"5,254",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,12:00,12,5560.0,messages,"5,560",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,13:00,13,5012.0,messages,"5,012",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,14:00,14,4585.0,messages,"4,585",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,15:00,15,4029.0,messages,"4,029",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,16:00,16,3430.0,messages,"3,430",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,17:00,17,2828.0,messages,"2,828",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,18:00,18,2325.0,messages,"2,325",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,19:00,19,1814.0,messages,"1,814",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,20:00,20,1336.0,messages,"1,336",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,21:00,21,778.0,messages,778,synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_hour,22:00,22,266.0,messages,266,synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_channel,WhatsApp,1,16156.0,messages / year,"16,156",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_channel,Phone,2,14921.0,messages / year,"14,921",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_channel,Instagram DM,3,7451.0,messages / year,"7,451",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_channel,Web form,4,5905.0,messages / year,"5,905",synthetic,synthetic (scripts/generate_synthetic_data.py)
+messages_by_channel,Email,5,4884.0,messages / year,"4,884",synthetic,synthetic (scripts/generate_synthetic_data.py)
+berlin_dogs,2019,2019,111000.0,dogs,111k,real,https://www.berliner-kurier.de/berlin/trotz-weniger-steuereinnahmen-berlin-hat-immer-mehr-hunde-li.2203562
+berlin_dogs,2020,2020,117200.0,dogs,117k,real,https://www.berliner-kurier.de/berlin/trotz-weniger-steuereinnahmen-berlin-hat-immer-mehr-hunde-li.2203562
+berlin_dogs,2021,2021,123900.0,dogs,124k,real,https://www.berliner-kurier.de/berlin/trotz-weniger-steuereinnahmen-berlin-hat-immer-mehr-hunde-li.2203562
+berlin_dogs,2022,2022,130000.0,dogs,130k,real,https://www.berliner-kurier.de/berlin/trotz-weniger-steuereinnahmen-berlin-hat-immer-mehr-hunde-li.2203562
+berlin_dogs,2023,2023,131440.0,dogs,131k,real,https://steuerzahler.de/aktuelles/detail/immer-mehr-hunde-in-berlin/
+poc_checks,No invented prices (n=30),1,100.0,% of test messages passed,100%,synthetic test + model output,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_checks,Only real free slots (n=30),2,100.0,% of test messages passed,100%,synthetic test + model output,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_checks,Never says booked/cancelled (n=30),3,100.0,% of test messages passed,100%,synthetic test + model output,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_checks,Vet only for health issues (n=27),4,100.0,% of test messages passed,100%,synthetic test + model output,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_checks,Cancellation frees the slot (M1) (n=3),5,66.7,% of test messages passed,67%,synthetic test + model output,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_checks,Flexible customer gets quiet day first (M3) (n=6),6,100.0,% of test messages passed,100%,synthetic test + model output,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_checks,Correct category (n=30),7,93.3,% of test messages passed,93%,synthetic test + model output,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_checks,Slot offered when asked (n=12),8,75.0,% of test messages passed,75%,synthetic test + model output,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_kpi,AI cost per message,1,0.0002982272,EUR,EUR 0.0003,measured,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_kpi,Seconds per message (average),2,2.745091700000001,s,2.7 s,measured,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+poc_kpi,"Test messages, hand-labelled",3,30.0,messages,30,synthetic,"LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"

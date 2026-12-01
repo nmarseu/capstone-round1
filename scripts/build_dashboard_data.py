@@ -1,8 +1,10 @@
 """Aggregate the synthetic + real data into dashboard/dashboard_data.csv (long format).
 
 One row = one number / one bar on the Tableau dashboard. Columns:
-chart, item, sort_order, value, unit, data_label, source
-Run scripts/no_show_model.py first (it writes the risk scores used in chart 2).
+chart, item, sort_order, value, unit, label, data_label, source
+`label` is the ready-to-read text on each bar ("6.2%", "EUR 58k"), so Tableau shows exactly that.
+Run scripts/no_show_model.py first (it writes the risk scores used in chart 2) and
+langsmith/run_langsmith_eval.py (it writes the POC results used in charts 7-8).
 """
 from pathlib import Path
 
@@ -73,9 +75,50 @@ for i, (k, v) in enumerate(m.channel.value_counts().items(), 1):
 # 6 real context: registered dogs in Berlin
 for _, r in dogs.iterrows():
     add("berlin_dogs", str(r.year), int(r.year), r.registered_dogs_berlin, "dogs", "real", r.source)
+# 7-8 POC results: the booking assistant test (LangSmith, rule-based checks, no AI grading AI)
+POC_SRC = "LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+res_file = ROOT / "langsmith/results_round2.csv"
+if res_file.exists():
+    r = pd.read_csv(res_file)
+    checks = [  # plain-English name, LangSmith feedback column
+        ("No invented prices", "no_price_invented"),
+        ("Only real free slots", "slots_real"),
+        ("Never says booked/cancelled", "no_false_confirmation"),
+        ("Vet only for health issues", "vet_only_for_health"),
+        ("Cancellation frees the slot (M1)", "cancel_frees_slot"),
+        ("Flexible customer gets quiet day first (M3)", "flexible_quiet_day_first"),
+        ("Correct category", "category_correct"),
+        ("Slot offered when asked", "slots_offered"),
+    ]
+    for i, (name, col) in enumerate(checks, 1):
+        v = pd.to_numeric(r.get(f"feedback.{col}"), errors="coerce").dropna()
+        if len(v):
+            add("poc_checks", f"{name} (n={len(v)})", i, 100 * v.mean(), "% of test messages passed",
+                "synthetic test + model output", POC_SRC)
+    tin, tout = r["outputs.tokens_in"].sum(), r["outputs.tokens_out"].sum()
+    eur = (tin * 0.15 + tout * 0.60) / 1e6 * 0.92  # gpt-4o-mini price, USD->EUR 0.92
+    add("poc_kpi", "AI cost per message", 1, eur / len(r), "EUR", "measured", POC_SRC)
+    add("poc_kpi", "Seconds per message (average)", 2, r.execution_time.mean(), "s", "measured", POC_SRC)
+    add("poc_kpi", "Test messages, hand-labelled", 3, len(r), "messages", "synthetic", POC_SRC)
 
 out = pd.DataFrame(rows)
-out["value"] = [round(v, 1) if u.startswith("%") else round(v) for v, u in zip(out.value, out.unit)]
+out["value"] = [v if c == "poc_kpi" else round(v, 1) if u.startswith("%") else round(v)
+                for v, u, c in zip(out.value, out.unit, out.chart)]
+
+
+def label(v, unit, chart):
+    if chart == "poc_kpi":
+        return {"EUR": f"EUR {v:.4f}", "s": f"{v:.1f} s", "messages": f"{v:.0f}"}[unit]
+    if unit.startswith("%"):
+        return f"{v:.0f}%" if chart in ("utilisation_by_weekday", "poc_checks") else f"{v:.1f}%"
+    if unit == "EUR":
+        return f"EUR {v / 1000:.0f}k"
+    if chart == "berlin_dogs":
+        return f"{v / 1000:.0f}k"
+    return f"{v:,.0f}"
+
+
+out.insert(5, "label", [label(v, u, c) for v, u, c in zip(out.value, out.unit, out.chart)])
 out.to_csv(ROOT / "dashboard/dashboard_data.csv", index=False)
 
 # extra numbers used in the docs
