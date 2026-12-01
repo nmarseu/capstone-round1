@@ -238,7 +238,13 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ action: 'append', tab: 'drafts', row: $json }) }}",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
         }
       },
       "id": "b5397ec0-aa82-5fc8-b35d-0362b9ef8abd",
@@ -307,7 +313,13 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ action: 'append', tab: 'waitlist_offers', row: $json }) }}",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
         }
       },
       "id": "9f204c9a-4882-524a-9ff0-3806b464fcd9",
@@ -362,7 +374,13 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify((d => ({ action: 'alert', subject: 'Fellwerk: message needs a person (' + d.category + ', ' + (d.salon_id || 'salon unknown') + ')', body: 'Customer message:\\n' + d.message + '\\n\\nWhy flagged: ' + d.check_notes + '\\n\\nAI draft (not sent):\\n' + d.draft_reply + '\\n\\nFreed slot: ' + (d.freed_slot || '-') }))($('Draft ready').item.json)) }}",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
         }
       },
       "id": "9635d9d5-d2c2-5b8a-8d69-98a7e2689eca",
@@ -455,7 +473,13 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ action: 'append', tab: 'staffing_plan', row: $json }) }}",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
         }
       },
       "id": "358a9dcf-ecb2-5ca2-b11d-4117f179c96f",
@@ -477,7 +501,13 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ action: 'alert', subject: 'Fellwerk staffing suggestion, week of ' + $json.week_of, body: $json.email_body }) }}",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
         }
       },
       "id": "a7037a11-0e17-5323-a75f-3148de456a26",

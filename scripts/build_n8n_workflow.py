@@ -450,7 +450,9 @@ def http_get(name, tab, pos, api=API):
 def http_post(name, body, pos, api=API):
     return node(name, "n8n-nodes-base.httpRequest", 4.2, pos, {
         "method": "POST", "url": "={{ %s }}" % api, "sendBody": True, "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify(" + body + ") }}", "options": {"timeout": 30000}},
+        "jsonBody": "={{ JSON.stringify(" + body + ") }}",
+        # one row at a time: Apps Script drops parallel appends (seen in the first staffing run, 12 of 50 rows)
+        "options": {"timeout": 30000, "batching": {"batch": {"batchSize": 1, "batchInterval": 300}}}},
         retryOnFail=True, maxTries=2)
 
 
