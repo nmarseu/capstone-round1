@@ -84,6 +84,9 @@ Run on the Ironhack bootcamp n8n with [`workflow_appsscript.json`](workflow_apps
 
 Each run took ≈ 14 s (Apps Script calls ≈ 2 s each; the AI call ≈ 3 s) and ≈ 1,400–1,700 input tokens.
 
+**Weekly staffing branch (M3), same day.** Started with *Execute workflow → Every Monday 7:00*. It read 50 rows from `recent_demand` (8 weeks of bookings) and wrote **50 rows to the `staffing_plan` tab** for the week of 2026-12-07, identical to `scripts/staffing_plan.py`. Examples: Prenzlauer Berg *5 h Wed → Sat; 2 h Thu → Fri; 1 h Tue → Fri*, floater +16 h/week; Munich *5 h Wed → Fri*, Friday busy 115% → 87%. One email with the plan went to the manager.
+*What went wrong first:* the append node sent all 50 rows at once and Apps Script kept only 12. Fix: the append nodes now send one row at a time (*Batching: 1 item, 300 ms*); the second run wrote all 50.
+
 Screenshots: [`screenshots/02_production_run_green.png`](screenshots/02_production_run_green.png) (n8n run) and [`screenshots/03_gmail_alert.png`](screenshots/03_gmail_alert.png) (Gmail alert). The rows the run wrote to the Google Sheet are copied in the run record.
 
 ## Round 1: the demo version ran (30 Nov 2026)
