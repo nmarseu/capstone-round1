@@ -15,6 +15,7 @@ The rule (simple and explainable, the same in the n8n Code node "Staffing plan (
    e.g. Saturday 8:00-19:00). Changes under 1 hour are ignored.
 4. Report the moves ("move 6 h from Tue to Sat") and the busy % before and after.
 5. If demand needs more than the paid hours at 85% busy, flag a floater groomer.
+6. Rota by name (data/synthetic/employees.csv -> data/synthetic/rota.csv): see rota_salon().
 Managers build the final rota; this is a suggestion, not an automatic change.
 """
 from __future__ import annotations
@@ -103,6 +104,77 @@ def plan_salon(rows: pd.DataFrame) -> tuple[list[dict], dict]:
     return out, summary
 
 
+def rota_salon(plan: list[dict], emp: list[dict], tables: int, floater: int) -> tuple[list[dict], list[str]]:
+    """Turn one salon's suggested hours per day into names (same rule as the n8n Code node "Rota by name (M3)").
+
+    1. Head count per day: the salon's paid groomer days (sum of days_per_week) split in proportion to the
+       suggested hours, at least the full-timers (they work every opening day), at most one groomer per table.
+    2. Busiest day first, give each shift to the groomers with the most days still to place
+       (part-timers never on their 'never_works' day). Ties: whoever has 'large dogs' if nobody on that day has it yet.
+    3. Hours each = suggested hours / head count (rounded to 0.25 h).
+    4. Floater hours become an 'open shift' on the days with the most booked hours (8 h chunks).
+    """
+    H = {p["weekday"]: float(p["suggested_hours"]) for p in plan}
+    demand = {p["weekday"]: float(p["booked_hours"]) for p in plan}
+    P = sum(int(e["days_per_week"]) for e in emp)
+    lo = max(1, sum(1 for e in emp if int(e["days_per_week"]) == 5))
+    hi = min(tables, len(emp))
+    ideal = {d: P * H[d] / sum(H.values()) for d in DAYS}
+    heads = {d: min(max(math.floor(ideal[d]), lo), hi) for d in DAYS}
+    while sum(heads.values()) < P:
+        cand = [d for d in DAYS if heads[d] < hi]
+        if not cand:
+            break
+        d = max(cand, key=lambda d: (ideal[d] - heads[d], H[d]))
+        heads[d] += 1
+    while sum(heads.values()) > P:
+        cand = [d for d in DAYS if heads[d] > lo]
+        d = min(cand, key=lambda d: (ideal[d] - heads[d], -H[d]))
+        heads[d] -= 1
+    left = {e["employee_id"]: int(e["days_per_week"]) for e in emp}
+    work: dict[str, dict[str, float]] = {e["employee_id"]: {} for e in emp}
+    order = sorted(DAYS, key=lambda d: (-heads[d], -H[d], DAYS.index(d)))
+    for d in order:
+        chosen: list[dict] = []
+        for _ in range(heads[d]):
+            has_large = any("large dogs" in c["skills"] for c in chosen)
+            pool = [e for e in emp if left[e["employee_id"]] > 0 and e not in chosen and e["never_works"] != d] \
+                or [e for e in emp if left[e["employee_id"]] > 0 and e not in chosen]
+            if not pool:
+                break
+            pick = max(pool, key=lambda e: (left[e["employee_id"]], (not has_large) and "large dogs" in e["skills"],
+                                            -int(e["employee_id"][1:])))
+            chosen.append(pick)
+            left[pick["employee_id"]] -= 1
+        each = math.floor(H[d] / max(len(chosen), 1) * 4 + 0.5) / 4
+        for c in chosen:
+            work[c["employee_id"]][d] = each
+    # open shift for the floater hours, days with the most booked hours first
+    open_h: dict[str, float] = {}
+    rest = floater
+    for d in sorted(DAYS, key=lambda d: (-demand[d], DAYS.index(d))):
+        if rest <= 0:
+            break
+        open_h[d] = min(8, rest)
+        rest -= open_h[d]
+    rows = []
+    for e in emp:
+        w = work[e["employee_id"]]
+        rows.append({"employee_id": e["employee_id"], "name": e["name"], "role": e["role"], "skills": e["skills"],
+                     **{d: w.get(d, 0) for d in DAYS}, "planned_hours": round(sum(w.values()), 2),
+                     "contract_hours": float(e["contract_hours"])})
+    if open_h:
+        rows.append({"employee_id": "OPEN", "name": "Open shift (floater or extra hours)", "role": "to fill", "skills": "",
+                     **{d: open_h.get(d, 0) for d in DAYS}, "planned_hours": floater, "contract_hours": 0})
+    lines = []
+    for d in DAYS:
+        names = [e["name"].split()[0] for e in emp if d in work[e["employee_id"]]]
+        large = any(d in work[e["employee_id"]] and "large dogs" in e["skills"] for e in emp)
+        lines.append(f"  {d}: {', '.join(names)} ({len(names)} x {work[next(e for e in emp if d in work[e['employee_id']])['employee_id']][d]:g} h)"
+                     + (f" + open shift {open_h[d]:g} h" if d in open_h else "") + ("" if large else "  ! no large-dog groomer"))
+    return rows, lines
+
+
 def main() -> None:
     d = recent_demand()
     d.assign(weekday=d.weekday.astype(str)).to_csv(SYN / "recent_demand.csv", index=False)
@@ -118,6 +190,20 @@ def main() -> None:
         print(f"{s['salon_id']}: {s['moves']}" + (f"  | floater +{s['floater_needed_hours']} h/week" if s["floater_needed_hours"] else ""))
     by_day = plan.groupby("weekday", sort=False)[["change_hours"]].sum().reindex(DAYS)
     print(by_day.T.to_string())
+    # rota by name
+    emp = pd.read_csv(SYN / "employees.csv", keep_default_na=False).to_dict("records")
+    tables = pd.read_csv(SYN / "salons.csv").set_index("salon_id").grooming_tables.to_dict()
+    rota = []
+    for sid, g in plan.groupby("salon_id", sort=True):
+        r, lines = rota_salon(g.to_dict("records"), [e for e in emp if e["salon_id"] == sid], int(tables[sid]),
+                              int(g.floater_needed_hours.iloc[0]))
+        rota += [{"salon_id": sid, **x} for x in r]
+        if sid == "BER-PB":
+            print(sid, "rota:\n" + "\n".join(lines))
+    rota = pd.DataFrame(rota)
+    rota["data_label"] = "synthetic employees + rule-based rota"
+    rota.to_csv(SYN / "rota.csv", index=False)
+    print(f"wrote rota.csv: {len(rota)} rows")
 
 
 if __name__ == "__main__":

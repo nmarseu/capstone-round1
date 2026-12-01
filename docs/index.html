@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fellwerk Booking</title>
+<meta name="description" content="Book a grooming appointment at a Fellwerk salon. Capstone demo: the request goes to the n8n booking assistant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #faf7f2; --card: #ffffff; --ink: #1f2a2e; --muted: #5d6b70; --line: #e4ddd2;
+  --teal: #1f7a75; --teal-soft: #e3f1ef; --coral: #d9654b; --coral-soft: #fbe9e4; --focus: #1f7a75;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141a1c; --card: #1d2528; --ink: #eef2f1; --muted: #a3b0b3; --line: #33403f;
+    --teal: #5cc2b9; --teal-soft: #1e3633; --coral: #f08b72; --coral-soft: #3a2621; --focus: #5cc2b9;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141a1c; --card: #1d2528; --ink: #eef2f1; --muted: #a3b0b3; --line: #33403f;
+  --teal: #5cc2b9; --teal-soft: #1e3633; --coral: #f08b72; --coral-soft: #3a2621; --focus: #5cc2b9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter, system-ui, sans-serif; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 64px; }
+header { padding: 40px 0 24px; }
+.brand { font: 600 15px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+h1 { font: 600 clamp(30px, 6vw, 44px)/1.1 Fraunces, Georgia, serif; margin: 8px 0 12px; }
+.lead { color: var(--muted); margin: 0; max-width: 56ch; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; color: var(--muted); font-size: 14px; }
+.facts span::before { content: "✓ "; color: var(--teal); font-weight: 600; }
+form, .result { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+fieldset { border: 0; margin: 0 0 28px; padding: 0; }
+legend { font: 600 20px Fraunces, Georgia, serif; margin-bottom: 12px; padding: 0; }
+legend small { font: 500 13px Inter, sans-serif; color: var(--muted); margin-left: 6px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+label { display: block; font-weight: 500; font-size: 14px; margin-bottom: 6px; }
+input, select, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 12px; }
+textarea { min-height: 96px; resize: vertical; }
+input:focus, select:focus, textarea:focus, button:focus-visible, .slot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.price { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--teal-soft); font-size: 14px; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.slot { text-align: left; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 12px; cursor: pointer; }
+.slot b { display: block; font-size: 15px; }
+.slot span { font-size: 13px; color: var(--muted); }
+.slot .tag { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--teal); }
+.slot[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-soft); box-shadow: inset 0 0 0 1px var(--teal); }
+.slot.any { grid-column: 1 / -1; }
+.empty { color: var(--muted); font-size: 14px; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+.check input { width: auto; margin-top: 4px; }
+button.primary { width: 100%; font: 600 16px Inter, sans-serif; color: #fff; background: var(--teal); border: 0; border-radius: 12px;
+  padding: 14px; cursor: pointer; }
+button.primary[disabled] { opacity: .6; cursor: wait; }
+.note { font-size: 13px; color: var(--muted); margin-top: 12px; }
+.result { display: none; margin-top: 20px; }
+.result.show { display: block; }
+.result h2 { font: 600 24px Fraunces, Georgia, serif; margin: 0 0 8px; }
+.result.err { border-color: var(--coral); background: var(--coral-soft); }
+details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 14px; margin: 12px 0 0; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.demo { margin-top: 28px; font-size: 13px; color: var(--muted); }
+.demo input { font-size: 13px; }
+footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Fellwerk · Dog grooming</div>
+    <h1>Book your dog's next groom</h1>
+    <p class="lead">Pick a salon, tell us about your dog and choose a free time. Our front desk confirms by message, usually within two hours (Tue–Sat).</p>
+    <div class="facts"><span>10 salons in Berlin, Potsdam, Hamburg, Leipzig, Munich, Cologne</span><span>Real free slots</span><span>No payment online</span></div>
+  </header>
+
+  <form id="f" novalidate>
+    <fieldset>
+      <legend>1 · Salon</legend>
+      <label for="salon">Which salon?</label>
+      <select id="salon" required><option value="">Choose a salon…</option></select>
+    </fieldset>
+
+    <fieldset>
+      <legend>2 · Your dog</legend>
+      <div class="grid">
+        <div><label for="dog">Dog's name</label><input id="dog" required autocomplete="off" placeholder="e.g. Bella"></div>
+        <div><label for="breed">Breed</label><select id="breed" required><option value="">Choose…</option></select></div>
+        <div><label for="size">Size</label>
+          <select id="size" required><option value="S">Small (up to ~10 kg)</option><option value="M">Medium (10–25 kg)</option><option value="L">Large (over 25 kg)</option></select>
+          <div class="hint">Filled in from the breed, change it if needed.</div></div>
+        <div><label for="service">Service</label><select id="service" required></select></div>
+      </div>
+      <div class="price" id="price" aria-live="polite"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3 · Time <small id="slotinfo"></small></legend>
+      <div class="slots" id="slots" role="group" aria-label="Free slots"><p class="empty">Choose a salon first.</p></div>
+      <div class="hint">Quiet days are calmer for nervous dogs, and they keep Saturdays free for people who can only come then.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>4 · You</legend>
+      <div class="grid">
+        <div><label for="name">First name</label><input id="name" required autocomplete="given-name"></div>
+        <div><label for="contact">Phone (WhatsApp) or email</label><input id="contact" required autocomplete="tel"></div>
+      </div>
+      <div style="margin-top:14px"><label for="msg">Anything we should know? <span class="hint">(optional)</span></label>
+        <textarea id="msg" placeholder="e.g. first visit, nervous with the dryer, coat a bit matted behind the ears"></textarea></div>
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="remind" checked>
+        Remind me when it's time for the next groom (about four weeks after the visit). You can stop this at any time.</label>
+    </fieldset>
+
+    <button class="primary" id="send" type="submit">Send booking request</button>
+    <p class="note">This is a request, not a confirmed booking. Nothing is charged.</p>
+  </form>
+
+  <div class="result" id="result" role="status" aria-live="polite"></div>
+
+  <details class="demo">
+    <summary>Demo settings (capstone)</summary>
+    <p>The form posts to the n8n webhook of the Fellwerk AI operations layer. On the bootcamp n8n, open the workflow and click
+      <em>Execute workflow</em> first (test mode), then send the form within two minutes.</p>
+    <label for="hook">n8n webhook URL</label>
+    <input id="hook" placeholder="https://…/webhook-test/fellwerk-enquiry-gs">
+    <p>Slots: <span id="src">demo data (data.json)</span>. Fellwerk is a capstone case study; all data is synthetic.</p>
+  </details>
+
+  <footer>Fellwerk Grooming · capstone demo · <a href="https://github.com/nmarseu/capstone-round1">how it works</a></footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const SIZE = { S: 1, M: 2, L: 3 };
+const DAY = { Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
+let data, chosen = null;
+
+const hook = $('hook');
+hook.value = params.get('hook') || store.get('fellwerk_hook');
+if (params.get('hook')) store.set('fellwerk_hook', params.get('hook'));
+hook.addEventListener('change', () => store.set('fellwerk_hook', hook.value.trim()));
+
+function fmtDate(iso) {
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+async function load() {
+  data = await fetch('data.json').then(r => r.json());
+  const api = params.get('api');  // optional: live slots from the Fellwerk sheet (Apps Script web app)
+  if (api) {
+    try {
+      const live = await fetch(api + '?tab=free_slots').then(r => r.json());
+      const ld = await fetch(api + '?tab=weekday_load').then(r => r.json());
+      const load = {}; ld.rows.forEach(r => load[r.salon_id + '|' + r.weekday] = Number(r.booked_pct));
+      const avg = sid => ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'].reduce((a, d) => a + (load[sid + '|' + d] || 0), 0) / 5;
+      data.slots = live.rows.map(r => ({ ...r, quiet: (load[r.salon_id + '|' + r.weekday] ?? 100) < avg(r.salon_id) }));
+      $('src').textContent = 'live from the Fellwerk sheet';
+    } catch (e) { $('src').textContent = 'demo data (live sheet not reachable)'; }
+  }
+  for (const s of data.salons) $('salon').add(new Option(`${s.name.replace('Fellwerk ', '')} · ${s.city}`, s.id));
+  for (const b of data.breeds) $('breed').add(new Option(b.breed, b.breed));
+  $('breed').add(new Option('Other breed (tell us below)', 'Other'));
+  for (const sv of [...new Set(data.prices.map(p => p.service))]) $('service').add(new Option(sv, sv));
+  $('salon').value = params.get('salon') || '';
+  render();
+}
+
+function render() {
+  const p = data.prices.find(p => p.service === $('service').value && p.dog_size === $('size').value);
+  $('price').textContent = p ? `${p.service}, size ${p.dog_size}: ${p.price_eur} € · about ${p.duration_min} min` : '';
+  const sid = $('salon').value, box = $('slots');
+  box.innerHTML = '';
+  if (!sid) { box.innerHTML = '<p class="empty">Choose a salon first.</p>'; $('slotinfo').textContent = ''; return; }
+  const size = SIZE[$('size').value];
+  const fit = data.slots.filter(s => s.salon_id === sid && SIZE[s.max_dog_size] >= size)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+  $('slotinfo').textContent = fit.length ? `${fit.length} free` : '';
+  if (chosen && chosen !== 'any' && !fit.includes(chosen)) chosen = null;
+  for (const s of fit) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'slot'; b.setAttribute('aria-pressed', String(chosen === s));
+    b.innerHTML = `<b>${DAY[s.weekday]} ${fmtDate(s.date)}</b><span>${s.start}</span>` + (s.quiet ? '<br><span class="tag">Quiet day</span>' : '');
+    b.onclick = () => { chosen = s; render(); };
+    box.append(b);
+  }
+  if (!fit.length) box.insertAdjacentHTML('afterbegin', '<p class="empty">No free slot for this dog size right now. Choose "any day" and we will find one.</p>');
+  const any = document.createElement('button');
+  any.type = 'button'; any.className = 'slot any'; any.setAttribute('aria-pressed', String(chosen === 'any'));
+  any.innerHTML = '<b>Any day works for me</b><span>We suggest the calmest free time</span>';
+  any.onclick = () => { chosen = 'any'; render(); };
+  box.append(any);
+}
+
+$('salon').addEventListener('change', () => { chosen = null; render(); });
+$('breed').addEventListener('change', () => {
+  const b = data.breeds.find(b => b.breed === $('breed').value);
+  if (b) $('size').value = b.size;
+  render();
+});
+$('size').addEventListener('change', render);
+$('service').addEventListener('change', render);
+
+function show(html, err) {
+  const r = $('result');
+  r.className = 'result show' + (err ? ' err' : '');
+  r.innerHTML = html;
+  r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const need = ['salon', 'dog', 'breed', 'service', 'name', 'contact'].filter(id => !$(id).value.trim());
+  if (!chosen) need.push('slots');
+  if (need.length) {
+    show(`<h2>Almost there</h2><p>Please fill in: ${need.map(id => ({ salon: 'salon', dog: "dog's name", breed: 'breed',
+      service: 'service', name: 'first name', contact: 'phone or email', slots: 'a time (or "any day")' }[id])).join(', ')}.</p>`, true);
+    $(need[0]).focus?.();
+    return;
+  }
+  const salon = data.salons.find(s => s.id === $('salon').value);
+  const slot = chosen === 'any' ? 'any day (flexible)' : `${chosen.salon_id} ${chosen.date} ${chosen.start}`;
+  const message = `Booking request from the website. Salon: ${salon.name}. Dog: ${$('dog').value.trim()}, ` +
+    `${$('breed').value} (size ${$('size').value}). Service: ${$('service').value}. Preferred time: ${slot}.` +
+    ($('msg').value.trim() ? ` Note from the owner: ${$('msg').value.trim()}` : '');
+  const payload = {
+    message_id: 'web-' + Date.now(), channel: 'landing_page', salon_id: salon.id,
+    contact: $('contact').value.trim(), customer_name: $('name').value.trim(), message,
+    form: { dog_name: $('dog').value.trim(), breed: $('breed').value, dog_size: $('size').value, service: $('service').value,
+            preferred_slot: slot, reminder_consent: $('remind').checked },
+  };
+  const url = hook.value.trim();
+  if (!url) {
+    show('<h2>Not connected yet</h2><p>Demo: paste the n8n webhook URL under <em>Demo settings</em> below, then send again.</p>', true);
+    document.querySelector('details.demo').open = true;
+    return;
+  }
+  $('send').disabled = true; $('send').textContent = 'Sending…';
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const txt = await res.text();
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    let d = {}; try { d = JSON.parse(txt); } catch (_) {}
+    show(`<h2>Thanks, ${esc(payload.customer_name)}! Request received.</h2>
+      <p>We'll confirm ${esc(payload.form.dog_name)}'s appointment at ${esc(salon.name)} by message to ${esc(payload.contact)}, usually within two hours (Tue–Sat).</p>
+      <details><summary>Behind the scenes (demo): what the AI assistant prepared for the front desk</summary>
+      <dl>
+        <dt>Category</dt><dd>${esc(d.category)}</dd>
+        <dt>Slots proposed</dt><dd>${esc(d.proposed_slots) || '–'}</dd>
+        <dt>Add-on idea</dt><dd>${esc(d.upsell) || '–'}</dd>
+        <dt>Needs a person</dt><dd>${d.needs_human ? 'yes: ' + esc(d.check_notes) : 'no'}</dd>
+        <dt>Missing info</dt><dd>${esc(d.missing_info) || '–'}</dd>
+        <dt>Status</dt><dd>${esc(d.status)}</dd>
+        <dt>Draft reply</dt><dd>${esc(d.draft_reply) || '–'}</dd>
+      </dl></details>`);
+    $('f').reset(); chosen = null; render();
+  } catch (err) {
+    show(`<h2>Sorry, that didn't go through</h2><p>Please try again in a minute, or message us on WhatsApp.</p>
+      <p class="note">Demo: the n8n workflow is probably not listening. Click <em>Execute workflow</em> in n8n, then send again within two minutes. (${esc(err.message)})</p>`, true);
+  } finally {
+    $('send').disabled = false; $('send').textContent = 'Send booking request';
+  }
+});
+
+load().catch(() => show('<h2>Could not load the salons</h2><p>Please reload the page.</p>', true));
+</script>
+</body>
+</html>

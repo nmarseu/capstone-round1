@@ -1,0 +1,42 @@
+salon_id,employee_id,name,role,skills,Tue,Wed,Thu,Fri,Sat,planned_hours,contract_hours,data_label
+BER-CH,E014,Ines Wolf,senior groomer,large dogs,7.75,6.25,8.5,6.5,7.75,36.75,37.5,synthetic employees + rule-based rota
+BER-CH,E015,Ole Schulz,groomer,hand stripping,7.75,0.0,0.0,6.5,7.75,22.0,22.5,synthetic employees + rule-based rota
+BER-CH,E016,Carla Becker,groomer,"large dogs, puppies & anxious dogs",0.0,6.25,8.5,6.5,7.75,29.0,30.0,synthetic employees + rule-based rota
+BER-CH,E017,Ole Koch,groomer,all-round,0.0,6.25,8.5,0.0,7.75,22.5,22.5,synthetic employees + rule-based rota
+BER-CH,E018,Jule Richter,groomer,"large dogs, hand stripping",7.75,6.25,0.0,6.5,0.0,20.5,22.5,synthetic employees + rule-based rota
+BER-CH,OPEN,Open shift (floater or extra hours),to fill,,0.0,0.0,0.0,0.0,8.0,8.0,0.0,synthetic employees + rule-based rota
+BER-FH,E006,Ronja Richter,senior groomer,large dogs,6.75,6.25,7.75,7.75,8.75,37.25,37.5,synthetic employees + rule-based rota
+BER-FH,E007,Aylin Krüger,groomer,hand stripping,6.75,0.0,7.75,0.0,8.75,23.25,22.5,synthetic employees + rule-based rota
+BER-FH,E008,Emre Hoffmann,groomer,"large dogs, puppies & anxious dogs",0.0,6.25,7.75,7.75,8.75,30.5,30.0,synthetic employees + rule-based rota
+BER-FH,E009,Greta Schulz,groomer,all-round,6.75,6.25,0.0,7.75,0.0,20.75,22.5,synthetic employees + rule-based rota
+BER-KB,E010,Nico Wolf,senior groomer,large dogs,7.75,6.5,6.75,7.5,8.75,37.25,37.5,synthetic employees + rule-based rota
+BER-KB,E011,Leyla Wolf,groomer,hand stripping,7.75,0.0,6.75,7.5,0.0,22.0,22.5,synthetic employees + rule-based rota
+BER-KB,E012,Lena Wolf,groomer,"large dogs, puppies & anxious dogs",7.75,6.5,0.0,7.5,8.75,30.5,30.0,synthetic employees + rule-based rota
+BER-KB,E013,Bastian Wagner,groomer,all-round,0.0,6.5,6.75,0.0,8.75,22.0,22.5,synthetic employees + rule-based rota
+BER-PB,E001,Greta Koch,senior groomer,large dogs,7.25,6.25,7.0,8.25,8.75,37.5,37.5,synthetic employees + rule-based rota
+BER-PB,E002,Fabian Nowak,groomer,hand stripping,7.25,6.25,0.0,0.0,8.75,22.25,22.5,synthetic employees + rule-based rota
+BER-PB,E003,Zoe Hoffmann,groomer,"large dogs, puppies & anxious dogs",7.25,0.0,7.0,8.25,8.75,31.25,30.0,synthetic employees + rule-based rota
+BER-PB,E004,Ines Braun,groomer,all-round,0.0,6.25,7.0,8.25,0.0,21.5,22.5,synthetic employees + rule-based rota
+BER-PB,E005,Ali Braun,groomer,"large dogs, hand stripping",7.25,6.25,7.0,8.25,8.75,37.5,37.5,synthetic employees + rule-based rota
+BER-PB,OPEN,Open shift (floater or extra hours),to fill,,0.0,0.0,0.0,8.0,8.0,16.0,0.0,synthetic employees + rule-based rota
+BER-ST,E019,Marta Becker,senior groomer,large dogs,7.25,6.75,7.5,7.75,8.25,37.5,37.5,synthetic employees + rule-based rota
+BER-ST,E020,Ali Schulz,groomer,hand stripping,7.25,0.0,7.5,0.0,8.25,23.0,22.5,synthetic employees + rule-based rota
+BER-ST,E021,Sven Fischer,groomer,"large dogs, puppies & anxious dogs",0.0,6.75,7.5,7.75,8.25,30.25,30.0,synthetic employees + rule-based rota
+BER-ST,E022,Jule Hartmann,groomer,all-round,7.25,6.75,0.0,7.75,0.0,21.75,22.5,synthetic employees + rule-based rota
+CGN-01,E036,Ines Fischer,senior groomer,large dogs,6.0,8.5,7.5,7.0,8.5,37.5,37.5,synthetic employees + rule-based rota
+CGN-01,E037,Mehmet Yilmaz,groomer,hand stripping,0.0,8.5,7.5,7.0,0.0,23.0,22.5,synthetic employees + rule-based rota
+CGN-01,E038,Ali Demir,groomer,"large dogs, puppies & anxious dogs",6.0,0.0,0.0,0.0,8.5,14.5,15.0,synthetic employees + rule-based rota
+HAM-01,E026,Aylin Yilmaz,senior groomer,large dogs,6.75,7.25,7.5,7.25,8.75,37.5,37.5,synthetic employees + rule-based rota
+HAM-01,E027,Tim Wagner,groomer,hand stripping,0.0,7.25,0.0,7.25,8.75,23.25,22.5,synthetic employees + rule-based rota
+HAM-01,E028,Yusuf Vogel,groomer,"large dogs, puppies & anxious dogs",6.75,7.25,7.5,0.0,8.75,30.25,30.0,synthetic employees + rule-based rota
+HAM-01,E029,Ole Hartmann,groomer,all-round,6.75,0.0,7.5,7.25,0.0,21.5,22.5,synthetic employees + rule-based rota
+LEI-01,E030,Sophie Richter,senior groomer,large dogs,7.5,6.5,7.5,8.0,8.0,37.5,37.5,synthetic employees + rule-based rota
+LEI-01,E031,Clara Neumann,groomer,hand stripping,7.5,0.0,7.5,0.0,8.0,23.0,22.5,synthetic employees + rule-based rota
+LEI-01,E032,Emre Fischer,groomer,"large dogs, puppies & anxious dogs",0.0,6.5,0.0,8.0,0.0,14.5,15.0,synthetic employees + rule-based rota
+MUC-01,E033,Ronja Hoffmann,senior groomer,large dogs,8.0,7.0,6.25,8.25,7.0,36.5,37.5,synthetic employees + rule-based rota
+MUC-01,E034,Fabian Vogel,groomer,hand stripping,0.0,0.0,6.25,8.25,7.0,21.5,22.5,synthetic employees + rule-based rota
+MUC-01,E035,Marta Nowak,groomer,"large dogs, puppies & anxious dogs",8.0,7.0,6.25,8.25,7.0,36.5,37.5,synthetic employees + rule-based rota
+MUC-01,OPEN,Open shift (floater or extra hours),to fill,,0.0,0.0,0.0,3.0,0.0,3.0,0.0,synthetic employees + rule-based rota
+POT-01,E023,Hanna Yilmaz,senior groomer,large dogs,8.0,6.0,7.5,7.0,9.0,37.5,37.5,synthetic employees + rule-based rota
+POT-01,E024,Sven Krüger,groomer,hand stripping,8.0,0.0,0.0,7.0,9.0,24.0,22.5,synthetic employees + rule-based rota
+POT-01,E025,Ewa Nowak,groomer,"large dogs, puppies & anxious dogs",0.0,6.0,7.5,0.0,0.0,13.5,15.0,synthetic employees + rule-based rota

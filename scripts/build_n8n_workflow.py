@@ -40,6 +40,11 @@ if (!salon) {
   const t = message.toLowerCase();
   for (const [sid, words] of Object.entries(SALON_WORDS)) { if (words.some(w => t.includes(w))) { salon = sid; break; } }
 }
+// error path: problems we can see before calling the AI
+const words = message.split(/\\s+/).filter(Boolean);
+const input_problem = message.length === 0 ? 'empty message'
+  : (words.length < 2 && message.length < 12) ? 'message too short to understand'
+  : slots.length === 0 ? 'free-slot calendar not reachable' : '';
 const L = s => load[`${salon}|${s.weekday}`] ?? 100;
 const ranked = slots.filter(s => s.salon_id === salon)
   .sort((a, b) => L(a) - L(b) || a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
@@ -55,7 +60,9 @@ return [{ json: {
   salon_hint: salon,
   received_at: new Date().toISOString(),
   message,
+  contact: String(body.contact ?? body.customer_phone ?? ''),
   is_empty: message.length === 0,
+  input_problem,
   system_prompt: %(base_prompt)s + section,
   slot_weekday: Object.fromEntries(slots.map(s => [`${s.salon_id} ${s.date} ${s.start}`, s.weekday])),
   salon_slot_count: ranked.length,
@@ -93,6 +100,13 @@ if (CONFIRM.test(reply)) notes.push('draft says booked/confirmed/cancelled');
 if (NO_SLOTS.test(reply) && input.salon_slot_count > 0) notes.push('draft says no slots, calendar has some');
 if (VET.test(reply) && !HEALTH.test(input.message)) notes.push('vet mentioned without a health reason');
 if (out.needs_human) notes.push('AI flagged for a person');
+// error path: a booking request without the key facts -> logged; the draft must ask for them
+const missing = [];
+if (out.category === 'booking_request') {
+  if (!salon) missing.push('salon');
+  if (!out.breed && !out.dog_size) missing.push('dog breed or size');
+}
+if (missing.length && !reply.includes('?')) notes.push('draft does not ask for the missing info');
 // M1: a cancellation with a known time frees the slot -> first matching waitlist customer (oldest first)
 let freed = '', wl = { status: '', waitlist_id: '', customer: '', dog: '', offer_draft: '' };
 if (out.category === 'reschedule_cancel' && out.cancelled_date && out.cancelled_time) {
@@ -119,6 +133,7 @@ return [{ json: {
   received_at: input.received_at,
   channel: input.channel,
   message: input.message,
+  contact: input.contact,
   category: out.category,
   breed: out.breed ?? '',
   dog_size: out.dog_size ?? '',
@@ -137,20 +152,24 @@ return [{ json: {
   waitlist_offer_draft: wl.offer_draft,
   needs_human: notes.length > 0,
   check_notes: notes.join('; '),
+  missing_info: missing.join(', '),
+  error_type: missing.length ? 'missing_info' : '',
   status: 'DRAFT - staff must review before sending',
   model: $json.model ?? '',
   tokens_in: $json.usage?.prompt_tokens ?? 0,
   tokens_out: $json.usage?.completion_tokens ?? 0,
 }}];"""
 
-FALLBACK_JS = """// OpenAI failed, key missing or message empty: never lose the message.
+FALLBACK_JS = """// Error path: OpenAI failed, key missing, or the message can't be handled (empty, too short, no calendar).
+// Never lose the message: it goes to the drafts queue AND the error_log tab, and the manager is alerted.
 const input = $('Prepare message').item.json;
 return [{ json: {
   message_id: input.message_id, received_at: input.received_at, channel: input.channel,
-  message: input.message, category: 'unsorted', breed: '', dog_size: '', dog_name: '', salon_id: input.salon_hint,
+  message: input.message, contact: input.contact, category: 'unsorted', breed: '', dog_size: '', dog_name: '', salon_id: input.salon_hint,
   language: '', requested_day: '', proposed_slots: '', upsell: '', draft_reply: '',
   freed_slot: '', waitlist_status: '', waitlist_id: '', waitlist_customer: '', waitlist_dog: '', waitlist_offer_draft: '',
-  needs_human: true, check_notes: input.is_empty ? 'empty message' : 'AI step failed, handle manually',
+  needs_human: true, check_notes: input.input_problem || 'AI step failed, handle manually',
+  missing_info: '', error_type: input.input_problem ? 'input_problem' : 'ai_failed',
   status: 'MANUAL - no AI draft', model: '', tokens_in: 0, tokens_out: 0,
 }}];"""
 
@@ -218,6 +237,13 @@ const email = `Fellwerk staffing suggestion for the week of ${weekOf} (based on 
   `Same paid hours per salon, moved to the days customers book. Managers decide; works council rules apply.\\n\\n` + lines.join("\\n");
 return out.map(o => ({ json: { ...o, email_body: email } }));"""
 
+CODE = ROOT / "n8n" / "code"
+SALON_NAMES = {r["salon_id"]: r["salon_name"] for r in csv.DictReader(open(ROOT / "data/synthetic/salons.csv", encoding="utf-8"))}
+REMINDERS_JS = (CODE / "rebooking_reminders.js").read_text(encoding="utf-8").replace(
+    "__SALONS__", json.dumps(SALON_NAMES, ensure_ascii=False))
+ROTA_JS = (CODE / "rota.js").read_text(encoding="utf-8")
+ERROR_ROW_JS = (CODE / "error_log_row.js").read_text(encoding="utf-8")
+
 STAFF_SUBJECT = "=Fellwerk staffing suggestion, week of {{ $json.week_of }}"
 
 fmt = {
@@ -272,7 +298,7 @@ ALERT_BODY = ("Customer message:\n{{ %s.message }}\n\nWhy flagged: {{ %s.check_n
 def read_tab(name, tab, pos):
     return node(name, "n8n-nodes-base.googleSheets", 4.5, pos, {
         "documentId": SHEET, "sheetName": {"__rl": True, "mode": "name", "value": tab}, "options": {}},
-        executeOnce=True, alwaysOutputData=True)
+        executeOnce=True, alwaysOutputData=True, onError="continueRegularOutput")
 
 
 def append_tab(name, tab, pos):
@@ -290,7 +316,7 @@ nodes = [
     read_tab("Get weekday load", "weekday_load", [440, 300]),
     read_tab("Get waitlist", "waitlist", [660, 300]),
     node("Prepare message", "n8n-nodes-base.code", 2, [880, 300], {"jsCode": PREPARE_JS, "mode": "runOnceForAllItems"}),
-    node("Empty message?", "n8n-nodes-base.if", 2, [1100, 300], if_true("$json.is_empty", "strict")),
+    node("Input problem?", "n8n-nodes-base.if", 2, [1100, 300], if_true("Boolean($json.input_problem)")),
     node("AI booking assistant (OpenAI)", "n8n-nodes-base.httpRequest", 4.2, [1340, 400], {
         "method": "POST", "url": "https://api.openai.com/v1/chat/completions",
         "authentication": "predefinedCredentialType", "nodeCredentialType": "openAiApi",
@@ -314,9 +340,9 @@ nodes = [
     node("Reply to caller", "n8n-nodes-base.respondToWebhook", 1.1, [2300, 620], {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify((({ category, salon_id, requested_day, proposed_slots, upsell, freed_slot, "
-                        "waitlist_status, waitlist_id, needs_human, check_notes, status, draft_reply }) => ({ category, salon_id, "
+                        "waitlist_status, waitlist_id, needs_human, check_notes, missing_info, error_type, status, draft_reply }) => ({ category, salon_id, "
                         "requested_day, proposed_slots, upsell, freed_slot, waitlist_status, waitlist_id, needs_human, check_notes, "
-                        "status, draft_reply }))($('Draft ready').item.json)) }}",
+                        "missing_info, error_type, status, draft_reply }))($('Draft ready').item.json)) }}",
         "options": {}}),
     node("Every Monday 7:00", "n8n-nodes-base.scheduleTrigger", 1.2, [0, 900], {
         "rule": {"interval": [{"field": "weeks", "triggerAtDay": [1], "triggerAtHour": 7}]}}),
@@ -326,9 +352,33 @@ nodes = [
     node("Email staffing plan", "n8n-nodes-base.gmail", 2.1, [1340, 1000], {
         "sendTo": "salon-manager@example.com", "subject": STAFF_SUBJECT, "emailType": "text",
         "message": "={{ $json.email_body }}", "options": {}}, executeOnce=True),
+    node("Error or missing info?", "n8n-nodes-base.if", 2, [2160, 780], if_true("Boolean($('Draft ready').item.json.error_type)")),
+    node("Error log row", "n8n-nodes-base.code", 2, [2380, 780], {"jsCode": ERROR_ROW_JS, "mode": "runOnceForEachItem"}),
+    append_tab("Save to error log", "error_log", [2600, 780]),
+    read_tab("Get employees", "employees", [1120, 1000]),
+    node("Rota by name (M3)", "n8n-nodes-base.code", 2, [1340, 1080], {"jsCode": ROTA_JS, "mode": "runOnceForAllItems"}),
+    append_tab("Save rota", "rota", [1600, 1000]),
+    node("Every day 8:00", "n8n-nodes-base.scheduleTrigger", 1.2, [0, 1400], {
+        "rule": {"interval": [{"field": "days", "triggerAtHour": 8}]}}),
+    node("Settings (daily)", "n8n-nodes-base.set", 3.4, [220, 1400], {
+        "assignments": {"assignments": [{"id": str(uuid.uuid5(uuid.NAMESPACE_DNS, "run_date")), "name": "run_date",
+                                         "value": "={{ $today.toFormat('yyyy-MM-dd') }}", "type": "string"}]},
+        "options": {}}),
+    read_tab("Get dogs due", "dogs", [440, 1400]),
+    read_tab("Get free slots (daily)", "free_slots", [660, 1400]),
+    read_tab("Get weekday load (daily)", "weekday_load", [880, 1400]),
+    node("Rebooking reminders (M1)", "n8n-nodes-base.code", 2, [1100, 1400], {"jsCode": REMINDERS_JS, "mode": "runOnceForAllItems"}),
+    append_tab("Save reminders", "reminders", [1340, 1400]),
+    node("Note reminders", "n8n-nodes-base.stickyNote", 1, [-40, 1220], {
+        "content": "## M1 Rebooking reminders (daily)\nDogs whose last visit was 4 weeks ago (with consent, nothing booked yet) "
+                   "→ reminder draft with 2 free slots on quiet days, in the owner's language → `reminders` tab. "
+                   "**The front desk sends them.**", "height": 160, "width": 560}),
+    node("Note errors", "n8n-nodes-base.stickyNote", 1, [2140, 640], {
+        "content": "## Error paths\nEmpty / too-short message, calendar not reachable, OpenAI failed, or a booking request "
+                   "without salon or dog → row in `error_log` + manager alert. Nothing is lost.", "height": 130, "width": 600}),
     node("Note staffing", "n8n-nodes-base.stickyNote", 1, [-40, 720], {
         "content": "## M3 Smart staffing (weekly)\nEvery Monday: last 8 weeks of bookings per salon and weekday → same paid hours, "
-                   "moved to the days customers book (e.g. 3 h Tue → Sat) → saved to the sheet and emailed to the managers. "
+                   "moved to the days customers book (e.g. 3 h Tue → Sat) → rota by name (who works which day) → saved to the sheet and emailed to the managers. "
                    "**Suggestion only: managers build the rota.**", "height": 160, "width": 560}),
     node("Note", "n8n-nodes-base.stickyNote", 1, [-40, -40], {
         "content": "## Fellwerk AI operations layer (Round 2)\n"
@@ -342,6 +392,12 @@ nodes = [
 ]
 
 
+DUE = "DateTime.fromISO($('Settings (daily)').first().json.run_date).minus({ days: 28 }).toISODate()"
+for n in nodes:  # the dogs tab is big: let Google filter it to the dogs whose last visit was 4 weeks ago
+    if n["name"] == "Get dogs due":
+        n["parameters"]["filtersUI"] = {"values": [{"lookupColumn": "last_visit", "lookupValue": "={{ " + DUE + " }}"}]}
+
+
 def link(a, *targets):
     return [{"node": t, "type": "main", "index": 0} for t in targets]
 
@@ -351,25 +407,35 @@ connections = {
     "Get free slots": {"main": [link(0, "Get weekday load")]},
     "Get weekday load": {"main": [link(0, "Get waitlist")]},
     "Get waitlist": {"main": [link(0, "Prepare message")]},
-    "Prepare message": {"main": [link(0, "Empty message?")]},
-    "Empty message?": {"main": [link(0, "Fallback: manual handling"), link(0, "AI booking assistant (OpenAI)")]},
+    "Prepare message": {"main": [link(0, "Input problem?")]},
+    "Input problem?": {"main": [link(0, "Fallback: manual handling"), link(0, "AI booking assistant (OpenAI)")]},
     "AI booking assistant (OpenAI)": {"main": [link(0, "Parse + checks + staffing + waitlist"),
                                                link(0, "Fallback: manual handling")]},
     "Parse + checks + staffing + waitlist": {"main": [link(0, "Draft ready")]},
     "Fallback: manual handling": {"main": [link(0, "Draft ready")]},
     "Draft ready": {"main": [link(0, "Save draft to sheet")]},
-    "Save draft to sheet": {"main": [link(0, "Slot freed?", "Needs a person?")]},
+    "Save draft to sheet": {"main": [link(0, "Slot freed?", "Needs a person?", "Error or missing info?")]},
+    "Error or missing info?": {"main": [link(0, "Error log row"), []]},
+    "Error log row": {"main": [link(0, "Save to error log")]},
     "Slot freed?": {"main": [link(0, "Waitlist offer row (M1)"), []]},
     "Waitlist offer row (M1)": {"main": [link(0, "Save waitlist offer")]},
     "Needs a person?": {"main": [link(0, "Alert salon manager (email)", "Reply to caller"), link(0, "Reply to caller")]},
     "Every Monday 7:00": {"main": [link(0, "Get recent demand")]},
     "Get recent demand": {"main": [link(0, "Staffing plan (M3)")]},
-    "Staffing plan (M3)": {"main": [link(0, "Save staffing plan", "Email staffing plan")]},
+    "Staffing plan (M3)": {"main": [link(0, "Save staffing plan", "Get employees")]},
+    "Get employees": {"main": [link(0, "Rota by name (M3)")]},
+    "Rota by name (M3)": {"main": [link(0, "Save rota", "Email staffing plan")]},
+    "Every day 8:00": {"main": [link(0, "Settings (daily)")]},
+    "Settings (daily)": {"main": [link(0, "Get dogs due")]},
+    "Get dogs due": {"main": [link(0, "Get free slots (daily)")]},
+    "Get free slots (daily)": {"main": [link(0, "Get weekday load (daily)")]},
+    "Get weekday load (daily)": {"main": [link(0, "Rebooking reminders (M1)")]},
+    "Rebooking reminders (M1)": {"main": [link(0, "Save reminders")]},
 }
 
-NAME = "Fellwerk - AI operations layer (booking + staffing + waitlist)"
+NAME = "Fellwerk - AI operations layer (booking + staffing + waitlist + reminders)"
 wf = {"name": NAME, "nodes": nodes, "connections": connections,
-      "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
+      "active": False, "settings": {"executionOrder": "v1", "timezone": "Europe/Berlin"}, "pinData": {}, "tags": []}
 (ROOT / "n8n").mkdir(exist_ok=True)
 (ROOT / "n8n/workflow.json").write_text(json.dumps(wf, indent=2, ensure_ascii=False), encoding="utf-8")
 print("wrote n8n/workflow.json with", len(nodes), "nodes")
@@ -395,6 +461,24 @@ DEMO_CODE = {
                                                   "preferred_days", "language", "added_at"])),
     "Get recent demand": data_js("Demo = data/synthetic/recent_demand.csv: booked groomer hours per salon and weekday, last 8 weeks.",
                                  rows("recent_demand.csv", ["salon_id", "weekday", "booked_hours", "groomers_fte", "grooming_tables"])),
+    "Get employees": data_js("Demo = data/synthetic/employees.csv: fictional groomers per salon (days per week, skills).",
+                             rows("employees.csv", ["employee_id", "name", "salon_id", "role", "days_per_week",
+                                                    "contract_hours", "skills", "never_works"])),
+    "Get dogs due": data_js("Demo = data/synthetic/dogs.csv, only dogs last seen 3-7 Nov 2026, so runs on 1-5 Dec find reminders (full table: 7,456 dogs).",
+                            [r for r in rows("dogs.csv", ["dog_id", "dog_name", "owner_first_name", "language", "breed", "dog_size",
+                                                          "salon_id", "last_visit", "usual_interval_weeks", "preferred_weekday",
+                                                          "preferred_channel", "reminder_consent", "next_booking"])
+                             if "2026-11-03" <= r["last_visit"] <= "2026-11-07"]),
+    "Get free slots (daily)": data_js("Demo booking calendar = data/synthetic/free_slots.csv.",
+                                      rows("free_slots.csv", ["salon_id", "weekday", "date", "start", "max_dog_size"])),
+    "Get weekday load (daily)": data_js("Demo = data/synthetic/weekday_load.csv.",
+                                        rows("weekday_load.csv", ["salon_id", "weekday", "booked_pct"])),
+    "Save rota": "// Demo: in workflow.json these rows are appended to the 'rota' Google Sheet.\n"
+                 "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'rota (demo)' } }));",
+    "Save reminders": "// Demo: in workflow.json these rows are appended to the 'reminders' Google Sheet.\n"
+                      "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'reminders (demo)' } }));",
+    "Save to error log": "// Demo: in workflow.json this row is appended to the 'error_log' Google Sheet.\n"
+                         "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'error log (demo)' } }));",
     "Save staffing plan": "// Demo: in workflow.json these rows are appended to the 'staffing_plan' Google Sheet.\n"
                           "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'staffing plan (demo)' } }));",
     "Email staffing plan": "// Demo: in workflow.json this is one Gmail message to the salon managers.\n"
@@ -415,7 +499,7 @@ for n in demo_nodes:
     if n["name"] in DEMO_CODE:
         n.update({"type": "n8n-nodes-base.code", "typeVersion": 2,
                   "parameters": {"jsCode": DEMO_CODE[n["name"]], "mode": "runOnceForAllItems"}})
-        for k in ("credentials", "executeOnce", "alwaysOutputData"):
+        for k in ("credentials", "executeOnce", "alwaysOutputData", "onError"):
             n.pop(k, None)
     elif n["name"] == "Note":
         n["parameters"]["content"] += ("\n\n**Demo version:** calendar, weekday load and waitlist are demo data; drafts, "
@@ -428,7 +512,7 @@ for n in demo_nodes:
     n["id"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "demo-" + n["name"]))
 
 demo = {"name": NAME + " DEMO", "nodes": demo_nodes, "connections": connections,
-        "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
+        "active": False, "settings": {"executionOrder": "v1", "timezone": "Europe/Berlin"}, "pinData": {}, "tags": []}
 (ROOT / "n8n/workflow_demo.json").write_text(json.dumps(demo, indent=2, ensure_ascii=False), encoding="utf-8")
 print("wrote n8n/workflow_demo.json with", len(demo_nodes), "nodes")
 
@@ -439,12 +523,21 @@ print("wrote n8n/workflow_demo.json with", len(demo_nodes), "nodes")
 # appends rows and sends the alert with the owner's Gmail. Paste the web app URL once, in "Settings".
 API = "$('Settings').first().json.sheet_api"
 API_W = "$('Settings (weekly)').first().json.sheet_api"
+API_D = "$('Settings (daily)').first().json.sheet_api"
 
 
-def http_get(name, tab, pos, api=API):
+def http_get(name, tab, pos, api=API, query=""):
     return node(name, "n8n-nodes-base.httpRequest", 4.2, pos, {
-        "url": "={{ %s }}?tab=%s" % (api, tab), "options": {"timeout": 30000}},
-        executeOnce=True, retryOnFail=True, maxTries=2)
+        "url": "={{ %s }}?tab=%s%s" % (api, tab, query), "options": {"timeout": 30000}},
+        executeOnce=True, retryOnFail=True, maxTries=2, alwaysOutputData=True, onError="continueRegularOutput")
+
+
+def http_post_rows(name, tab, pos, api, rows="$input.all().map(i => i.json)"):
+    """All rows in ONE call (Apps Script append_rows): fast, and nothing is dropped."""
+    return node(name, "n8n-nodes-base.httpRequest", 4.2, pos, {
+        "method": "POST", "url": "={{ %s }}" % api, "sendBody": True, "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: 'append_rows', tab: '%s', rows: %s }) }}" % (tab, rows),
+        "options": {"timeout": 60000}}, executeOnce=True, retryOnFail=True, maxTries=2)
 
 
 def http_post(name, body, pos, api=API):
@@ -463,7 +556,14 @@ AS_NODES = {
     "Save draft to sheet": lambda p: http_post("Save draft to sheet", "{ action: 'append', tab: 'drafts', row: $json }", p),
     "Save waitlist offer": lambda p: http_post("Save waitlist offer", "{ action: 'append', tab: 'waitlist_offers', row: $json }", p),
     "Get recent demand": lambda p: http_get("Get recent demand", "recent_demand", p, api=API_W),
-    "Save staffing plan": lambda p: http_post("Save staffing plan", "{ action: 'append', tab: 'staffing_plan', row: $json }", p, api=API_W),
+    "Save staffing plan": lambda p: http_post_rows("Save staffing plan", "staffing_plan", p, API_W),
+    "Get employees": lambda p: http_get("Get employees", "employees", p, api=API_W),
+    "Save rota": lambda p: http_post_rows("Save rota", "rota", p, API_W),
+    "Get dogs due": lambda p: http_get("Get dogs due", "dogs", p, api=API_D, query="&last_visit={{ " + DUE + " }}"),
+    "Get free slots (daily)": lambda p: http_get("Get free slots (daily)", "free_slots", p, api=API_D),
+    "Get weekday load (daily)": lambda p: http_get("Get weekday load (daily)", "weekday_load", p, api=API_D),
+    "Save reminders": lambda p: http_post_rows("Save reminders", "reminders", p, API_D),
+    "Save to error log": lambda p: http_post("Save to error log", "{ action: 'append', tab: 'error_log', row: $json }", p),
     "Email staffing plan": lambda p: {**http_post("Email staffing plan",
         "{ action: 'alert', subject: 'Fellwerk staffing suggestion, week of ' + $json.week_of, body: $json.email_body }",
         p, api=API_W), "executeOnce": True},
@@ -480,7 +580,7 @@ for n in copy.deepcopy(nodes):
         n = AS_NODES[n["name"]](n["position"])
     elif n["name"] == "Note":
         n["parameters"]["content"] += ("\n\n**Google via Apps Script:** for n8n servers without Google sign-in. "
-                                       "Paste the Apps Script web app URL in **Settings** and **Settings (weekly)** (n8n/apps_script_sheet_api.gs).")
+                                       "Paste the Apps Script web app URL in **Settings**, **Settings (weekly)** and **Settings (daily)** (n8n/apps_script_sheet_api.gs).")
         n["parameters"]["height"] = 330
     elif n["type"] == "n8n-nodes-base.webhook":
         n["parameters"]["path"] = "fellwerk-enquiry-gs"
@@ -499,13 +599,17 @@ def settings_node(name, pos):
 
 as_nodes.insert(1, settings_node("Settings", [110, 480]))
 as_nodes.insert(2, settings_node("Settings (weekly)", [220, 900]))
+for n in as_nodes:  # the daily branch needs the URL too (next to its run date)
+    if n["name"] == "Settings (daily)":
+        n["parameters"]["assignments"]["assignments"].append(
+            {"id": str(uuid.uuid5(uuid.NAMESPACE_DNS, "daily-api")), "name": "sheet_api", "value": SHEET_API_URL, "type": "string"})
 as_conn = copy.deepcopy(connections)
 as_conn["New message (webhook)"] = {"main": [link(0, "Settings")]}
 as_conn["Settings"] = {"main": [link(0, "Get free slots")]}
 as_conn["Every Monday 7:00"] = {"main": [link(0, "Settings (weekly)")]}
 as_conn["Settings (weekly)"] = {"main": [link(0, "Get recent demand")]}
 wf_as = {"name": NAME + " (Google via Apps Script)", "nodes": as_nodes, "connections": as_conn,
-         "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
+         "active": False, "settings": {"executionOrder": "v1", "timezone": "Europe/Berlin"}, "pinData": {}, "tags": []}
 OUT_AS = Path(os.getenv("FELLWERK_OUT", ROOT / "n8n/workflow_appsscript.json"))
 OUT_AS.write_text(json.dumps(wf_as, indent=2, ensure_ascii=False), encoding="utf-8")
 print("wrote", OUT_AS.name, "with", len(as_nodes), "nodes")
