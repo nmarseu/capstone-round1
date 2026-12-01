@@ -1,5 +1,5 @@
 {
-  "name": "Fellwerk - AI booking assistant (DEMO, no Google sign-in)",
+  "name": "Fellwerk - AI operations layer (booking + staffing + waitlist) DEMO",
   "nodes": [
     {
       "parameters": {
@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Demo booking calendar: the free slots from data/synthetic/free_slots.csv.\n// In production this node reads the booking tool's API (or the Google Sheet in workflow.json).\nconst slots = [{\"salon_id\": \"BER-PB\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"10:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"10:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"13:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"10:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"10:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}];\nreturn slots.map(s => ({ json: s }));",
+        "jsCode": "// Demo booking calendar = data/synthetic/free_slots.csv (production: Google Sheet tab 'free_slots' or the booking tool's API).\nconst rows = [{\"salon_id\": \"BER-PB\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"10:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Tue\", \"date\": \"2026-12-01\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"10:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Wed\", \"date\": \"2026-12-02\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"13:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Thu\", \"date\": \"2026-12-03\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"10:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"12:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"10:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Fri\", \"date\": \"2026-12-04\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"10:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"09:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"16:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"12:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"15:00\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"16:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"15:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"M\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"09:00\", \"max_dog_size\": \"L\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Sat\", \"date\": \"2026-12-05\", \"start\": \"13:30\", \"max_dog_size\": \"L\"}];\nreturn rows.map(r => ({ json: r }));",
         "mode": "runOnceForAllItems"
       },
       "id": "db37aaac-a6c1-5c5a-8b53-de73768b2027",
@@ -34,7 +34,35 @@
     },
     {
       "parameters": {
-        "jsCode": "// Clean the incoming message and attach the system prompt.\nconst body = $('New message (webhook)').first().json.body ?? {};\nconst message = String(body.message ?? '').trim();\nreturn [{ json: {\n  message_id: body.message_id ?? `web-${Date.now()}`,\n  channel: body.channel ?? 'website_form',\n  salon_hint: body.salon_id ?? '',\n  received_at: new Date().toISOString(),\n  message,\n  is_empty: message.length === 0,\n  // live free slots from the booking calendar sheet (node \"Get free slots\")\n  system_prompt: \"You are the booking assistant of Fellwerk, a chain of 10 dog grooming\\nsalons in Germany (head office Berlin). Opening hours: Tue-Sat 9:00-18:00. Today is Mon 30 Nov 2026.\\n\\nRead ONE customer message and return ONLY a JSON object with these keys:\\n- category: one of ['booking_request', 'price_question', 'reschedule_cancel', 'availability_question', 'breed_coat_question', 'complaint', 'other']\\n- breed: dog breed if mentioned, else \\\"\\\"\\n- dog_size: \\\"S\\\", \\\"M\\\" or \\\"L\\\" if you can tell from the breed or text, else \\\"\\\"\\n- salon_id: salon id if the customer names a salon, district or city, else \\\"\\\"\\n- language: \\\"de\\\", \\\"en\\\" or \\\"other\\\" (language of the customer)\\n- proposed_slots: list of up to 3 slots copied EXACTLY from the free-slot list, as\\n  \\\"SALON_ID YYYY-MM-DD HH:MM\\\", only for booking/availability/reschedule requests where\\n  the salon is known; else []\\n- upsell: one add-on service from the price list that fits the dog (e.g. de-shedding for\\n  double coats like Golden Retriever, Husky, Aussie, Samoyed; nail trim & paws as a small\\n  extra), or \\\"\\\" if nothing fits or the message is a complaint/cancellation\\n- needs_human: true if it is a complaint, a health/skin/injury issue, a heavily matted\\n  coat, an anxious or aggressive dog, a billing dispute, or you are unsure\\n- draft_reply: a short, friendly reply in the customer's language, signed \\\"Ihr Fellwerk-Team\\\"\\n  (German) or \\\"Your Fellwerk team\\\" (English)\\n\\nRules:\\n1. Only use prices from the price list. Say \\\"ab\\\"/\\\"from\\\": the final price depends on coat condition.\\n2. Only offer times from the free-slot list for that salon. Never invent a time.\\n3. Never say a booking is confirmed. Say: \\\"Sag uns kurz, welcher Termin passt, wir bestaetigen ihn dann\\\" /\\n   \\\"Tell us which slot suits you and we'll confirm it\\\".\\n4. Mention the upsell in one short, optional sentence. Never push it.\\n5. Never give medical advice. For skin, injury or health questions, suggest a vet visit.\\n6. If the salon is unclear, ask which salon the customer prefers (and propose no slots).\\n7. Do not ask for personal data beyond name, dog's name and preferred time.\\n\\nPrice list:\\nservice | size | price EUR | minutes\\nFull groom (bath + cut) | S | 65 | 90\\nFull groom (bath + cut) | M | 85 | 120\\nFull groom (bath + cut) | L | 110 | 150\\nBath & brush | S | 45 | 60\\nBath & brush | M | 55 | 75\\nBath & brush | L | 70 | 90\\nHand stripping | S | 80 | 105\\nHand stripping | M | 100 | 135\\nHand stripping | L | 125 | 165\\nDe-shedding treatment | S | 50 | 60\\nDe-shedding treatment | M | 65 | 75\\nDe-shedding treatment | L | 80 | 95\\nPuppy intro | S | 40 | 45\\nPuppy intro | M | 40 | 45\\nPuppy intro | L | 45 | 50\\nNail trim & paws | S | 15 | 15\\nNail trim & paws | M | 15 | 15\\nNail trim & paws | L | 18 | 20\\n\\nSalons:\\nBER-PB: Fellwerk Prenzlauer Berg (Berlin, Pankow)\\nBER-FH: Fellwerk Friedrichshain (Berlin, Friedrichshain-Kreuzberg)\\nBER-KB: Fellwerk Kreuzberg (Berlin, Friedrichshain-Kreuzberg)\\nBER-CH: Fellwerk Charlottenburg (Berlin, Charlottenburg-Wilmersdorf)\\nBER-ST: Fellwerk Steglitz (Berlin, Steglitz-Zehlendorf)\\nPOT-01: Fellwerk Potsdam (Potsdam, Babelsberg)\\nHAM-01: Fellwerk Hamburg Eimsbuettel (Hamburg, Eimsbuettel)\\nLEI-01: Fellwerk Leipzig (Leipzig, Suedvorstadt)\\nMUC-01: Fellwerk Muenchen Schwabing (Muenchen, Schwabing)\\nCGN-01: Fellwerk Koeln Ehrenfeld (Koeln, Ehrenfeld)\\n\\n\" + \"Free slots (from the booking calendar):\\n\" +\n    $('Get free slots').all().map(s => `${s.json.salon_id} | ${s.json.weekday} ${s.json.date} | ${s.json.start} | up to size ${s.json.max_dog_size}`).join(\"\\n\"),\n  free_slots: $('Get free slots').all().map(s => `${s.json.salon_id} ${s.json.date} ${s.json.start}`),\n}}];",
+        "jsCode": "// Demo M3 signal = data/synthetic/weekday_load.csv: % of groomer time booked per salon and weekday (12 months).\nconst rows = [{\"salon_id\": \"BER-CH\", \"weekday\": \"Tue\", \"booked_pct\": \"90.3\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Wed\", \"booked_pct\": \"89.6\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Thu\", \"booked_pct\": \"94.2\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Fri\", \"booked_pct\": \"98.3\"}, {\"salon_id\": \"BER-CH\", \"weekday\": \"Sat\", \"booked_pct\": \"111.6\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Tue\", \"booked_pct\": \"82.6\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Wed\", \"booked_pct\": \"84.3\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Thu\", \"booked_pct\": \"86.2\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Fri\", \"booked_pct\": \"95.9\"}, {\"salon_id\": \"BER-FH\", \"weekday\": \"Sat\", \"booked_pct\": \"106.9\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Tue\", \"booked_pct\": \"77.1\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Wed\", \"booked_pct\": \"75.9\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Thu\", \"booked_pct\": \"81.1\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Fri\", \"booked_pct\": \"87.0\"}, {\"salon_id\": \"BER-KB\", \"weekday\": \"Sat\", \"booked_pct\": \"98.8\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Tue\", \"booked_pct\": \"95.3\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Wed\", \"booked_pct\": \"89.8\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Thu\", \"booked_pct\": \"97.2\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Fri\", \"booked_pct\": \"109.0\"}, {\"salon_id\": \"BER-PB\", \"weekday\": \"Sat\", \"booked_pct\": \"111.2\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Tue\", \"booked_pct\": \"74.1\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Wed\", \"booked_pct\": \"73.3\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Thu\", \"booked_pct\": \"78.5\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Fri\", \"booked_pct\": \"83.3\"}, {\"salon_id\": \"BER-ST\", \"weekday\": \"Sat\", \"booked_pct\": \"92.7\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Tue\", \"booked_pct\": \"64.2\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Wed\", \"booked_pct\": \"64.7\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Thu\", \"booked_pct\": \"66.7\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Fri\", \"booked_pct\": \"77.1\"}, {\"salon_id\": \"CGN-01\", \"weekday\": \"Sat\", \"booked_pct\": \"82.6\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Tue\", \"booked_pct\": \"78.1\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Wed\", \"booked_pct\": \"77.5\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Thu\", \"booked_pct\": \"81.8\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Fri\", \"booked_pct\": \"86.5\"}, {\"salon_id\": \"HAM-01\", \"weekday\": \"Sat\", \"booked_pct\": \"98.1\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Tue\", \"booked_pct\": \"60.6\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Wed\", \"booked_pct\": \"61.5\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Thu\", \"booked_pct\": \"61.1\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Fri\", \"booked_pct\": \"72.3\"}, {\"salon_id\": \"LEI-01\", \"weekday\": \"Sat\", \"booked_pct\": \"70.0\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Tue\", \"booked_pct\": \"77.9\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Wed\", \"booked_pct\": \"80.8\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Thu\", \"booked_pct\": \"87.9\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Fri\", \"booked_pct\": \"102.2\"}, {\"salon_id\": \"MUC-01\", \"weekday\": \"Sat\", \"booked_pct\": \"101.1\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Tue\", \"booked_pct\": \"64.5\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Wed\", \"booked_pct\": \"63.5\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Thu\", \"booked_pct\": \"69.9\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Fri\", \"booked_pct\": \"69.6\"}, {\"salon_id\": \"POT-01\", \"weekday\": \"Sat\", \"booked_pct\": \"83.1\"}];\nreturn rows.map(r => ({ json: r }));",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "943a4be9-bae2-5f7b-9227-1a1e0d671c1c",
+      "name": "Get weekday load",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Demo M1 waitlist = data/synthetic/waitlist.csv (production: Google Sheet tab 'waitlist').\nconst rows = [{\"waitlist_id\": \"W001\", \"salon_id\": \"BER-CH\", \"customer_first_name\": \"Sophie\", \"dog_name\": \"Kiki\", \"dog_size\": \"S\", \"preferred_days\": \"Tue/Wed\", \"language\": \"en\", \"added_at\": \"2026-11-11\"}, {\"waitlist_id\": \"W002\", \"salon_id\": \"BER-CH\", \"customer_first_name\": \"Max\", \"dog_name\": \"Luna\", \"dog_size\": \"S\", \"preferred_days\": \"Fri/Sat\", \"language\": \"en\", \"added_at\": \"2026-11-15\"}, {\"waitlist_id\": \"W003\", \"salon_id\": \"BER-CH\", \"customer_first_name\": \"Felix\", \"dog_name\": \"Ole\", \"dog_size\": \"L\", \"preferred_days\": \"any\", \"language\": \"de\", \"added_at\": \"2026-11-26\"}, {\"waitlist_id\": \"W004\", \"salon_id\": \"BER-CH\", \"customer_first_name\": \"Mia\", \"dog_name\": \"Lotte\", \"dog_size\": \"M\", \"preferred_days\": \"Tue/Wed\", \"language\": \"de\", \"added_at\": \"2026-11-29\"}, {\"waitlist_id\": \"W005\", \"salon_id\": \"BER-FH\", \"customer_first_name\": \"Hannah\", \"dog_name\": \"Nala\", \"dog_size\": \"L\", \"preferred_days\": \"any\", \"language\": \"de\", \"added_at\": \"2026-11-11\"}, {\"waitlist_id\": \"W006\", \"salon_id\": \"BER-FH\", \"customer_first_name\": \"Max\", \"dog_name\": \"Emil\", \"dog_size\": \"S\", \"preferred_days\": \"Thu\", \"language\": \"de\", \"added_at\": \"2026-11-13\"}, {\"waitlist_id\": \"W007\", \"salon_id\": \"BER-FH\", \"customer_first_name\": \"Sophie\", \"dog_name\": \"Emil\", \"dog_size\": \"S\", \"preferred_days\": \"Thu\", \"language\": \"en\", \"added_at\": \"2026-11-14\"}, {\"waitlist_id\": \"W008\", \"salon_id\": \"BER-FH\", \"customer_first_name\": \"Max\", \"dog_name\": \"Nala\", \"dog_size\": \"L\", \"preferred_days\": \"Wed\", \"language\": \"de\", \"added_at\": \"2026-11-28\"}, {\"waitlist_id\": \"W009\", \"salon_id\": \"BER-KB\", \"customer_first_name\": \"Jan\", \"dog_name\": \"Nala\", \"dog_size\": \"L\", \"preferred_days\": \"Wed\", \"language\": \"de\", \"added_at\": \"2026-11-13\"}, {\"waitlist_id\": \"W010\", \"salon_id\": \"BER-KB\", \"customer_first_name\": \"Laura\", \"dog_name\": \"Nala\", \"dog_size\": \"L\", \"preferred_days\": \"Fri\", \"language\": \"de\", \"added_at\": \"2026-11-17\"}, {\"waitlist_id\": \"W011\", \"salon_id\": \"BER-KB\", \"customer_first_name\": \"Sarah\", \"dog_name\": \"Pepe\", \"dog_size\": \"S\", \"preferred_days\": \"Sat\", \"language\": \"de\", \"added_at\": \"2026-11-24\"}, {\"waitlist_id\": \"W012\", \"salon_id\": \"BER-KB\", \"customer_first_name\": \"Lea\", \"dog_name\": \"Emil\", \"dog_size\": \"S\", \"preferred_days\": \"any\", \"language\": \"de\", \"added_at\": \"2026-11-25\"}, {\"waitlist_id\": \"W013\", \"salon_id\": \"BER-PB\", \"customer_first_name\": \"Felix\", \"dog_name\": \"Luna\", \"dog_size\": \"S\", \"preferred_days\": \"any\", \"language\": \"en\", \"added_at\": \"2026-11-11\"}, {\"waitlist_id\": \"W014\", \"salon_id\": \"BER-PB\", \"customer_first_name\": \"Sophie\", \"dog_name\": \"Kiki\", \"dog_size\": \"S\", \"preferred_days\": \"Sat\", \"language\": \"de\", \"added_at\": \"2026-11-12\"}, {\"waitlist_id\": \"W015\", \"salon_id\": \"BER-PB\", \"customer_first_name\": \"Jonas\", \"dog_name\": \"Frieda\", \"dog_size\": \"S\", \"preferred_days\": \"any\", \"language\": \"en\", \"added_at\": \"2026-11-23\"}, {\"waitlist_id\": \"W016\", \"salon_id\": \"BER-PB\", \"customer_first_name\": \"Max\", \"dog_name\": \"Emil\", \"dog_size\": \"S\", \"preferred_days\": \"Fri\", \"language\": \"de\", \"added_at\": \"2026-11-26\"}, {\"waitlist_id\": \"W017\", \"salon_id\": \"BER-ST\", \"customer_first_name\": \"Emma\", \"dog_name\": \"Luna\", \"dog_size\": \"S\", \"preferred_days\": \"Tue/Wed\", \"language\": \"de\", \"added_at\": \"2026-11-11\"}, {\"waitlist_id\": \"W018\", \"salon_id\": \"BER-ST\", \"customer_first_name\": \"Ben\", \"dog_name\": \"Oskar\", \"dog_size\": \"M\", \"preferred_days\": \"Tue/Wed\", \"language\": \"en\", \"added_at\": \"2026-11-12\"}, {\"waitlist_id\": \"W019\", \"salon_id\": \"BER-ST\", \"customer_first_name\": \"Lea\", \"dog_name\": \"Pepe\", \"dog_size\": \"S\", \"preferred_days\": \"Fri/Sat\", \"language\": \"de\", \"added_at\": \"2026-11-20\"}, {\"waitlist_id\": \"W020\", \"salon_id\": \"BER-ST\", \"customer_first_name\": \"Lukas\", \"dog_name\": \"Oskar\", \"dog_size\": \"M\", \"preferred_days\": \"Tue/Wed\", \"language\": \"de\", \"added_at\": \"2026-11-22\"}, {\"waitlist_id\": \"W021\", \"salon_id\": \"CGN-01\", \"customer_first_name\": \"Lukas\", \"dog_name\": \"Lotte\", \"dog_size\": \"M\", \"preferred_days\": \"any\", \"language\": \"de\", \"added_at\": \"2026-11-13\"}, {\"waitlist_id\": \"W022\", \"salon_id\": \"CGN-01\", \"customer_first_name\": \"Lea\", \"dog_name\": \"Bruno\", \"dog_size\": \"M\", \"preferred_days\": \"Wed\", \"language\": \"en\", \"added_at\": \"2026-11-14\"}, {\"waitlist_id\": \"W023\", \"salon_id\": \"CGN-01\", \"customer_first_name\": \"Emma\", \"dog_name\": \"Pepe\", \"dog_size\": \"S\", \"preferred_days\": \"Fri\", \"language\": \"de\", \"added_at\": \"2026-11-25\"}, {\"waitlist_id\": \"W024\", \"salon_id\": \"CGN-01\", \"customer_first_name\": \"Max\", \"dog_name\": \"Luna\", \"dog_size\": \"S\", \"preferred_days\": \"Tue/Wed\", \"language\": \"en\", \"added_at\": \"2026-11-25\"}, {\"waitlist_id\": \"W025\", \"salon_id\": \"HAM-01\", \"customer_first_name\": \"Sophie\", \"dog_name\": \"Frieda\", \"dog_size\": \"S\", \"preferred_days\": \"any\", \"language\": \"de\", \"added_at\": \"2026-11-14\"}, {\"waitlist_id\": \"W026\", \"salon_id\": \"HAM-01\", \"customer_first_name\": \"Emma\", \"dog_name\": \"Emil\", \"dog_size\": \"S\", \"preferred_days\": \"Sat\", \"language\": \"de\", \"added_at\": \"2026-11-22\"}, {\"waitlist_id\": \"W027\", \"salon_id\": \"HAM-01\", \"customer_first_name\": \"Sarah\", \"dog_name\": \"Rocky\", \"dog_size\": \"M\", \"preferred_days\": \"Thu\", \"language\": \"de\", \"added_at\": \"2026-11-23\"}, {\"waitlist_id\": \"W028\", \"salon_id\": \"HAM-01\", \"customer_first_name\": \"Felix\", \"dog_name\": \"Frieda\", \"dog_size\": \"S\", \"preferred_days\": \"any\", \"language\": \"en\", \"added_at\": \"2026-11-28\"}, {\"waitlist_id\": \"W029\", \"salon_id\": \"LEI-01\", \"customer_first_name\": \"Hannah\", \"dog_name\": \"Rocky\", \"dog_size\": \"M\", \"preferred_days\": \"Sat\", \"language\": \"en\", \"added_at\": \"2026-11-13\"}, {\"waitlist_id\": \"W030\", \"salon_id\": \"LEI-01\", \"customer_first_name\": \"Emma\", \"dog_name\": \"Ole\", \"dog_size\": \"L\", \"preferred_days\": \"Thu\", \"language\": \"de\", \"added_at\": \"2026-11-14\"}, {\"waitlist_id\": \"W031\", \"salon_id\": \"LEI-01\", \"customer_first_name\": \"Sarah\", \"dog_name\": \"Rocky\", \"dog_size\": \"M\", \"preferred_days\": \"Fri\", \"language\": \"de\", \"added_at\": \"2026-11-14\"}, {\"waitlist_id\": \"W032\", \"salon_id\": \"LEI-01\", \"customer_first_name\": \"David\", \"dog_name\": \"Oskar\", \"dog_size\": \"M\", \"preferred_days\": \"any\", \"language\": \"en\", \"added_at\": \"2026-11-27\"}, {\"waitlist_id\": \"W033\", \"salon_id\": \"MUC-01\", \"customer_first_name\": \"Hannah\", \"dog_name\": \"Lotte\", \"dog_size\": \"M\", \"preferred_days\": \"any\", \"language\": \"de\", \"added_at\": \"2026-11-12\"}, {\"waitlist_id\": \"W034\", \"salon_id\": \"MUC-01\", \"customer_first_name\": \"Laura\", \"dog_name\": \"Frieda\", \"dog_size\": \"S\", \"preferred_days\": \"Tue\", \"language\": \"de\", \"added_at\": \"2026-11-20\"}, {\"waitlist_id\": \"W035\", \"salon_id\": \"MUC-01\", \"customer_first_name\": \"Jonas\", \"dog_name\": \"Nala\", \"dog_size\": \"L\", \"preferred_days\": \"any\", \"language\": \"de\", \"added_at\": \"2026-11-28\"}, {\"waitlist_id\": \"W036\", \"salon_id\": \"MUC-01\", \"customer_first_name\": \"Sarah\", \"dog_name\": \"Ole\", \"dog_size\": \"L\", \"preferred_days\": \"any\", \"language\": \"de\", \"added_at\": \"2026-11-29\"}, {\"waitlist_id\": \"W037\", \"salon_id\": \"POT-01\", \"customer_first_name\": \"Julia\", \"dog_name\": \"Ole\", \"dog_size\": \"L\", \"preferred_days\": \"any\", \"language\": \"en\", \"added_at\": \"2026-11-11\"}, {\"waitlist_id\": \"W038\", \"salon_id\": \"POT-01\", \"customer_first_name\": \"Ben\", \"dog_name\": \"Pepe\", \"dog_size\": \"S\", \"preferred_days\": \"any\", \"language\": \"en\", \"added_at\": \"2026-11-21\"}, {\"waitlist_id\": \"W039\", \"salon_id\": \"POT-01\", \"customer_first_name\": \"Lukas\", \"dog_name\": \"Frieda\", \"dog_size\": \"S\", \"preferred_days\": \"Tue\", \"language\": \"de\", \"added_at\": \"2026-11-22\"}, {\"waitlist_id\": \"W040\", \"salon_id\": \"POT-01\", \"customer_first_name\": \"Nina\", \"dog_name\": \"Rocky\", \"dog_size\": \"M\", \"preferred_days\": \"any\", \"language\": \"de\", \"added_at\": \"2026-11-24\"}];\nreturn rows.map(r => ({ json: r }));",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "7d68c839-8c1d-5d7c-93c9-ab9e77daca26",
+      "name": "Get waitlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Find the salon, rank its free slots quietest day first (M3) and build the system prompt.\nconst body = $('New message (webhook)').first().json.body ?? {};\nconst message = String(body.message ?? '').trim();\nconst SALON_WORDS = {\"BER-PB\": [\"prenzlauer\", \"prenzlberg\", \"pankow\"], \"BER-FH\": [\"friedrichshain\"], \"BER-KB\": [\"kreuzberg\"], \"BER-CH\": [\"charlottenburg\", \"wilmersdorf\"], \"BER-ST\": [\"steglitz\", \"zehlendorf\"], \"POT-01\": [\"potsdam\", \"babelsberg\"], \"HAM-01\": [\"hamburg\", \"eimsbüttel\", \"eimsbuettel\"], \"LEI-01\": [\"leipzig\"], \"MUC-01\": [\"münchen\", \"muenchen\", \"munich\", \"schwabing\"], \"CGN-01\": [\"köln\", \"koeln\", \"cologne\", \"ehrenfeld\"]};\nconst DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nconst slots = $('Get free slots').all().map(i => i.json);\nconst load = {};\nfor (const i of $('Get weekday load').all()) load[`${i.json.salon_id}|${i.json.weekday}`] = Number(i.json.booked_pct);\n// salon: from the customer record (WhatsApp number -> salon) or from words in the message\nlet salon = String(body.salon_id ?? '');\nif (!salon) {\n  const t = message.toLowerCase();\n  for (const [sid, words] of Object.entries(SALON_WORDS)) { if (words.some(w => t.includes(w))) { salon = sid; break; } }\n}\nconst L = s => load[`${salon}|${s.weekday}`] ?? 100;\nconst ranked = slots.filter(s => s.salon_id === salon)\n  .sort((a, b) => L(a) - L(b) || a.date.localeCompare(b.date) || a.start.localeCompare(b.start));\nconst avg = DAYS.reduce((t, d) => t + (load[`${salon}|${d}`] ?? 0), 0) / DAYS.length;\nconst section = !salon\n  ? 'Free slots: salon not known yet, so no slots are listed. Ask which salon the customer prefers.\\n'\n  : `Free slots at ${salon}, QUIETEST DAYS FIRST:\\n` + ranked.map(s =>\n      `${s.salon_id} ${s.date} ${s.start} | ${s.weekday} | up to size ${s.max_dog_size} | ${L(s) < avg ? 'quiet day' : 'busy day'} (${Math.round(L(s))}% booked)`\n    ).join('\\n') + '\\n';\nreturn [{ json: {\n  message_id: body.message_id ?? `web-${Date.now()}`,\n  channel: body.channel ?? 'website_form',\n  salon_hint: salon,\n  received_at: new Date().toISOString(),\n  message,\n  is_empty: message.length === 0,\n  system_prompt: \"You are the booking assistant of Fellwerk, a chain of 10 dog grooming\\nsalons in Germany (head office Berlin). Opening hours: Tue-Sat 9:00-18:00. Today is Mon 30 Nov 2026.\\n\\nRead ONE customer message and return ONLY a JSON object with these keys:\\n- category: one of ['booking_request', 'price_question', 'reschedule_cancel', 'availability_question', 'breed_coat_question', 'complaint', 'other']\\n    booking_request = wants an appointment (also a first visit or puppy intro)\\n    availability_question = asks whether / when something is free, or about opening days\\n    reschedule_cancel = wants to cancel or move an existing appointment\\n    breed_coat_question = asks how we handle a coat, breed, behaviour (e.g. anxious dog) or a skin issue\\n    complaint = unhappy with a visit, an injury during grooming, or a bill\\n    other = everything else (gift cards, jobs, \\\"is my booking confirmed?\\\")\\n- breed: dog breed if mentioned, else \\\"\\\"\\n- dog_size: \\\"S\\\", \\\"M\\\" or \\\"L\\\" if you can tell from the breed or text, else \\\"\\\"\\n- dog_name: the dog's name if mentioned, else \\\"\\\"\\n- salon_id: salon id if the customer names a salon, district or city, else \\\"\\\"\\n- language: \\\"de\\\", \\\"en\\\" or \\\"other\\\" (language of the customer)\\n- requested_day: for booking/availability/reschedule: the weekday wanted (\\\"Tue\\\"..\\\"Sat\\\"),\\n  or \\\"flexible\\\" if any day works or no day is named; else \\\"\\\"\\n- proposed_slots: up to 3 slots copied EXACTLY from the free-slot list (format \\\"SALON_ID YYYY-MM-DD HH:MM\\\"),\\n  only for booking/availability/reschedule requests where slots are listed; else []\\n- cancelled_date, cancelled_time: for a cancellation or move, the date (YYYY-MM-DD) and time (HH:MM)\\n  of the appointment that is given up, if the customer says it (e.g. \\\"tomorrow 9am\\\" = 2026-12-01, 09:00); else \\\"\\\"\\n- upsell: one add-on from the price list that fits the dog (e.g. de-shedding for double coats like\\n  Golden Retriever, Husky, Aussie, Samoyed; nail trim & paws as a small extra), or \\\"\\\" if nothing fits\\n  or the message is a complaint or cancellation\\n- needs_human: true if it is a complaint, a skin/injury/health issue, a heavily matted coat, an anxious\\n  or aggressive dog (so the manager plans extra time), a billing question, or you are unsure\\n- draft_reply: a short, friendly reply in the customer's language, signed \\\"Ihr Fellwerk-Team\\\"\\n  (German) or \\\"Your Fellwerk team\\\" (English)\\n\\nRules:\\n1. Only use prices from the price list. Say \\\"ab\\\"/\\\"from\\\": the final price depends on coat condition.\\n2. Only offer times from the free-slot list. Never invent a time. If slots are listed, never say there are none.\\n3. Never say a booking is confirmed or a cancellation is done. Say: \\\"Sag uns kurz, welcher Termin passt,\\n   wir bestaetigen ihn dann\\\" / \\\"Tell us which slot suits you and we'll confirm it\\\". For a cancellation:\\n   \\\"Danke fuer die Info, wir kuemmern uns darum und melden uns\\\" / \\\"Thanks, we'll take care of it and get back to you\\\".\\n4. Staffing: if the customer is flexible, propose the FIRST slots of the list (quietest days, usually Tue/Wed)\\n   and do not offer Saturday. If the customer names a day, offer that day.\\n5. Vet: mention a vet ONLY if the message describes a skin problem, a wound/injury or a sick dog.\\n   Matted coats, anxious or rescue dogs, puppies and first grooms are groomer work: say our groomers take\\n   extra time and go calmly (a short first visit is possible), and do NOT mention a vet.\\n6. Mention the upsell in one short, optional sentence. Never push it.\\n7. If the salon is unclear, ask which salon the customer prefers (and propose no slots).\\n8. Do not ask for personal data beyond name, dog's name and preferred time.\\n\\nPrice list:\\nservice | size | price EUR | minutes\\nFull groom (bath + cut) | S | 65 | 90\\nFull groom (bath + cut) | M | 85 | 120\\nFull groom (bath + cut) | L | 110 | 150\\nBath & brush | S | 45 | 60\\nBath & brush | M | 55 | 75\\nBath & brush | L | 70 | 90\\nHand stripping | S | 80 | 105\\nHand stripping | M | 100 | 135\\nHand stripping | L | 125 | 165\\nDe-shedding treatment | S | 50 | 60\\nDe-shedding treatment | M | 65 | 75\\nDe-shedding treatment | L | 80 | 95\\nPuppy intro | S | 40 | 45\\nPuppy intro | M | 40 | 45\\nPuppy intro | L | 45 | 50\\nNail trim & paws | S | 15 | 15\\nNail trim & paws | M | 15 | 15\\nNail trim & paws | L | 18 | 20\\n\\nSalons:\\nBER-PB: Fellwerk Prenzlauer Berg (Berlin, Pankow)\\nBER-FH: Fellwerk Friedrichshain (Berlin, Friedrichshain-Kreuzberg)\\nBER-KB: Fellwerk Kreuzberg (Berlin, Friedrichshain-Kreuzberg)\\nBER-CH: Fellwerk Charlottenburg (Berlin, Charlottenburg-Wilmersdorf)\\nBER-ST: Fellwerk Steglitz (Berlin, Steglitz-Zehlendorf)\\nPOT-01: Fellwerk Potsdam (Potsdam, Babelsberg)\\nHAM-01: Fellwerk Hamburg Eimsbuettel (Hamburg, Eimsbuettel)\\nLEI-01: Fellwerk Leipzig (Leipzig, Suedvorstadt)\\nMUC-01: Fellwerk Muenchen Schwabing (Muenchen, Schwabing)\\nCGN-01: Fellwerk Koeln Ehrenfeld (Koeln, Ehrenfeld)\\n\\n\" + section,\n  slot_weekday: Object.fromEntries(slots.map(s => [`${s.salon_id} ${s.date} ${s.start}`, s.weekday])),\n  salon_slot_count: ranked.length,\n  load,\n}}];",
         "mode": "runOnceForAllItems"
       },
       "id": "51f046d1-ca63-52d9-abe1-95c942777a54",
@@ -42,7 +70,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
+        880,
         300
       ]
     },
@@ -56,7 +84,7 @@
           },
           "conditions": [
             {
-              "id": "0d70cf86-18ec-4bc1-a851-f8e72d094c87",
+              "id": "3b41f52f-32f0-5abb-9d42-a9bb2fbbe301",
               "leftValue": "={{ $json.is_empty }}",
               "rightValue": "",
               "operator": {
@@ -75,7 +103,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        660,
+        1100,
         300
       ]
     },
@@ -97,7 +125,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        900,
+        1340,
         400
       ],
       "onError": "continueErrorOutput",
@@ -112,40 +140,41 @@
     },
     {
       "parameters": {
-        "jsCode": "// Parse the AI answer and run simple safety checks (no AI grading AI).\nconst CATEGORIES = [\"booking_request\", \"price_question\", \"reschedule_cancel\", \"availability_question\", \"breed_coat_question\", \"complaint\", \"other\"];\nconst VALID_PRICES = [15, 18, 40, 45, 50, 55, 65, 70, 80, 85, 100, 110, 125];\nconst input = $('Prepare message').item.json;\nlet out;\ntry {\n  out = JSON.parse($json.choices[0].message.content);\n} catch (e) {\n  out = { category: 'other', needs_human: true, draft_reply: '', error: 'AI answer was not valid JSON' };\n}\nconst reasons = [];\nif (!CATEGORIES.includes(out.category)) { out.category = 'other'; reasons.push('unknown category'); }\nconst amounts = [...String(out.draft_reply ?? '').matchAll(/(\\d{2,3})\\s?(?:€|EUR|Euro)/g)].map(m => Number(m[1]));\nconst invented = amounts.filter(a => !VALID_PRICES.includes(a));\nif (invented.length) reasons.push(`price not on list: ${invented.join(', ')}`);\nif (out.needs_human) reasons.push('AI flagged for a person');\nconst slots = Array.isArray(out.proposed_slots) ? out.proposed_slots : [];\nconst fakeSlots = slots.filter(s => !input.free_slots.includes(s));\nif (fakeSlots.length) reasons.push(`slot not in calendar: ${fakeSlots.join(', ')}`);\nreturn [{ json: {\n  message_id: input.message_id,\n  received_at: input.received_at,\n  channel: input.channel,\n  message: input.message,\n  category: out.category,\n  breed: out.breed ?? '',\n  dog_size: out.dog_size ?? '',\n  salon_id: out.salon_id || input.salon_hint,\n  language: out.language ?? '',\n  proposed_slots: slots.join('; '),\n  upsell: out.upsell ?? '',\n  draft_reply: out.draft_reply ?? '',\n  needs_human: reasons.length > 0,\n  check_notes: reasons.join('; '),\n  status: 'DRAFT - staff must review before sending',\n  model: $json.model ?? '',\n  tokens_in: $json.usage?.prompt_tokens ?? 0,\n  tokens_out: $json.usage?.completion_tokens ?? 0,\n}}];"
+        "jsCode": "// Parse the AI answer, then deterministic rules (no AI grading AI):\n// safety checks (M2), quietest-day-first for flexible customers (M3), freed slot -> waitlist offer (M1).\nconst CATEGORIES = [\"booking_request\", \"price_question\", \"reschedule_cancel\", \"availability_question\", \"breed_coat_question\", \"complaint\", \"other\"];\nconst VALID_PRICES = [15, 18, 40, 45, 50, 55, 65, 70, 80, 85, 100, 110, 125];\nconst CONFIRM = new RegExp(\"(ist|wurde|sind|wurden) (jetzt |nun )?(best\\u00e4tigt|gebucht|storniert|abgesagt)|haben (ihn |den termin |ihren termin )?(storniert|gebucht|abgesagt)|(has|have) been (cancel+ed|booked|confirmed)|is (now )?(cancel+ed|booked|confirmed)|you('re| are) booked\", 'i');\nconst NO_SLOTS = new RegExp(\"keine (freien )?(termine|plätze)|nichts (mehr )?frei|ausgebucht|no (free )?(slots|appointments)|fully booked\", 'i');\nconst VET = new RegExp(\"tierarzt|tierärzt|vet\\\\b|veterinar\", 'i');\nconst HEALTH = new RegExp(\"haut|rote stellen|kratz|wunde|verletz|krank|entzünd|blut|ekzem|skin|rash|wound|injur|sick|ill\\\\b|itch|bleed\", 'i');\nconst input = $('Prepare message').item.json;\nlet out;\ntry { out = JSON.parse($json.choices[0].message.content); }\ncatch (e) { out = { category: 'other', needs_human: true, draft_reply: '', error: 'AI answer was not valid JSON' }; }\nconst notes = [];\nif (!CATEGORIES.includes(out.category)) { out.category = 'other'; notes.push('unknown category'); }\nconst salon = out.salon_id || input.salon_hint;\nconst reply = String(out.draft_reply ?? '');\nconst amounts = [...reply.matchAll(/(\\d{2,3})\\s?(?:€|EUR|Euro)/g)].map(m => Number(m[1]));\nconst invented = amounts.filter(a => !VALID_PRICES.includes(a));\nif (invented.length) notes.push(`price not on list: ${invented.join(', ')}`);\nlet slots = Array.isArray(out.proposed_slots) ? out.proposed_slots.map(String) : [];\nconst fake = slots.filter(s => !(s in input.slot_weekday));\nif (fake.length) notes.push(`slot not in calendar: ${fake.join(', ')}`);\n// M3: a flexible customer always sees the quietest day first, whatever order the AI chose\nif (out.requested_day === 'flexible' && slots.length) {\n  const L = s => input.load[`${salon}|${input.slot_weekday[s] ?? 'Sat'}`] ?? 100;\n  slots = [...slots].sort((a, b) => L(a) - L(b) || a.localeCompare(b));\n}\nif (CONFIRM.test(reply)) notes.push('draft says booked/confirmed/cancelled');\nif (NO_SLOTS.test(reply) && input.salon_slot_count > 0) notes.push('draft says no slots, calendar has some');\nif (VET.test(reply) && !HEALTH.test(input.message)) notes.push('vet mentioned without a health reason');\nif (out.needs_human) notes.push('AI flagged for a person');\n// M1: a cancellation with a known time frees the slot -> first matching waitlist customer (oldest first)\nlet freed = '', wl = { status: '', waitlist_id: '', customer: '', dog: '', offer_draft: '' };\nif (out.category === 'reschedule_cancel' && out.cancelled_date && out.cancelled_time) {\n  freed = `${salon || '?'} ${out.cancelled_date} ${out.cancelled_time}`;\n  const wd = new Date(out.cancelled_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });\n  if (!salon) {\n    wl.status = 'FREED - front desk finds the booking, then offers it to the waitlist';\n  } else {\n    const w = $('Get waitlist').all().map(i => i.json)\n      .filter(w => w.salon_id === salon && (w.preferred_days === 'any' || String(w.preferred_days).includes(wd)))\n      .sort((a, b) => String(a.added_at).localeCompare(String(b.added_at)))[0];\n    if (!w) wl.status = 'FREED - nobody on the waitlist fits, offer to customers due for a cut';\n    else wl = {\n      status: 'OFFER DRAFT - send after the cancellation is confirmed', waitlist_id: w.waitlist_id,\n      customer: w.customer_first_name, dog: w.dog_name,\n      offer_draft: w.language === 'de'\n        ? `Hallo ${w.customer_first_name}, bei Fellwerk ist ${wd} ${out.cancelled_date} um ${out.cancelled_time} ein Termin frei geworden. Moechtest du ihn fuer ${w.dog_name}? Antworte einfach mit JA, wir bestaetigen ihn dann. Ihr Fellwerk-Team`\n        : `Hi ${w.customer_first_name}, a slot just opened up at Fellwerk: ${wd} ${out.cancelled_date} at ${out.cancelled_time}. Would you like it for ${w.dog_name}? Just reply YES and we'll confirm it. Your Fellwerk team`,\n    };\n  }\n}\nreturn [{ json: {\n  message_id: input.message_id,\n  received_at: input.received_at,\n  channel: input.channel,\n  message: input.message,\n  category: out.category,\n  breed: out.breed ?? '',\n  dog_size: out.dog_size ?? '',\n  dog_name: out.dog_name ?? '',\n  salon_id: salon,\n  language: out.language ?? '',\n  requested_day: out.requested_day ?? '',\n  proposed_slots: slots.join('; '),\n  upsell: out.upsell ?? '',\n  draft_reply: reply,\n  freed_slot: freed,\n  waitlist_status: wl.status,\n  waitlist_id: wl.waitlist_id,\n  waitlist_customer: wl.customer,\n  waitlist_dog: wl.dog,\n  waitlist_offer_draft: wl.offer_draft,\n  needs_human: notes.length > 0,\n  check_notes: notes.join('; '),\n  status: 'DRAFT - staff must review before sending',\n  model: $json.model ?? '',\n  tokens_in: $json.usage?.prompt_tokens ?? 0,\n  tokens_out: $json.usage?.completion_tokens ?? 0,\n}}];"
       },
-      "id": "99ceab36-eab7-55fa-beea-61fe1587ba7d",
-      "name": "Parse + safety checks",
+      "id": "3e08b481-91d3-5967-8238-08bcb9a62caf",
+      "name": "Parse + checks + staffing + waitlist",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1140,
+        1580,
         340
       ]
     },
     {
       "parameters": {
-        "jsCode": "// OpenAI failed, key missing or message empty: never lose the message.\nconst input = $('Prepare message').item.json;\nreturn [{ json: {\n  message_id: input.message_id, received_at: input.received_at, channel: input.channel,\n  message: input.message, category: 'unsorted', breed: '', dog_size: '', salon_id: input.salon_hint,\n  language: '', proposed_slots: '', upsell: '', draft_reply: '', needs_human: true,\n  check_notes: input.is_empty ? 'empty message' : 'AI step failed, handle manually',\n  status: 'MANUAL - no AI draft', model: '', tokens_in: 0, tokens_out: 0,\n}}];"
+        "jsCode": "// OpenAI failed, key missing or message empty: never lose the message.\nconst input = $('Prepare message').item.json;\nreturn [{ json: {\n  message_id: input.message_id, received_at: input.received_at, channel: input.channel,\n  message: input.message, category: 'unsorted', breed: '', dog_size: '', dog_name: '', salon_id: input.salon_hint,\n  language: '', requested_day: '', proposed_slots: '', upsell: '', draft_reply: '',\n  freed_slot: '', waitlist_status: '', waitlist_id: '', waitlist_customer: '', waitlist_dog: '', waitlist_offer_draft: '',\n  needs_human: true, check_notes: input.is_empty ? 'empty message' : 'AI step failed, handle manually',\n  status: 'MANUAL - no AI draft', model: '', tokens_in: 0, tokens_out: 0,\n}}];"
       },
       "id": "8cd3889d-23e8-5503-b029-ccf77cca8233",
       "name": "Fallback: manual handling",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1140,
+        1580,
         560
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Demo: in workflow.json this row is appended to the 'drafts' Google Sheet (the front-desk queue).\nreturn $input.all().map(i => ({ json: { ...i.json, saved_to: 'front-desk queue (demo)' } }));"
+        "jsCode": "// Demo: in workflow.json this row is appended to the 'drafts' Google Sheet (the front-desk queue).\nreturn $input.all().map(i => ({ json: { ...i.json, saved_to: 'front-desk queue (demo)' } }));",
+        "mode": "runOnceForAllItems"
       },
       "id": "dcb8c383-d651-51ff-9ac1-a3a895d002d9",
       "name": "Save draft to sheet",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1380,
+        1820,
         400
       ]
     },
@@ -159,7 +188,67 @@
           },
           "conditions": [
             {
-              "id": "5f512211-d48a-4de2-8413-e38afce85d5b",
+              "id": "166f46d6-6370-5685-af0c-dfb193a6d58c",
+              "leftValue": "={{ Boolean($json.freed_slot) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6a80e9f6-e8b2-5329-85a5-96491bb85006",
+      "name": "Slot freed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// M1: one row for the 'waitlist_offers' tab. The front desk confirms the cancellation, then sends the offer.\nreturn $input.all().map(i => ({ json: {\n  created_at: i.json.received_at, from_message_id: i.json.message_id, freed_slot: i.json.freed_slot,\n  waitlist_id: i.json.waitlist_id, customer: i.json.waitlist_customer, dog: i.json.waitlist_dog,\n  offer_draft: i.json.waitlist_offer_draft, status: i.json.waitlist_status,\n}}));"
+      },
+      "id": "39a4e499-9cb6-5be4-96b5-adba9be2fae7",
+      "name": "Waitlist offer row (M1)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Demo: in workflow.json this row is appended to the 'waitlist_offers' Google Sheet.\nreturn $input.all().map(i => ({ json: { ...i.json, saved_to: 'waitlist offers (demo)' } }));",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "f52def62-6f0b-51b6-9bc2-9a9ca2e2e5dc",
+      "name": "Save waitlist offer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "170a857f-36bf-5718-9269-301fded5fca0",
               "leftValue": "={{ $json.needs_human }}",
               "rightValue": "",
               "operator": {
@@ -178,27 +267,28 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1620,
-        400
+        2060,
+        500
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Demo: in workflow.json this is a Gmail message to the salon manager.\nreturn $input.all().map(i => ({ json: { to: 'salon manager', subject: `Fellwerk: message needs a person (${i.json.category}, ${i.json.salon_id || 'salon unknown'})`, why: i.json.check_notes, draft_not_sent: i.json.draft_reply } }));"
+        "jsCode": "// Demo: in workflow.json this is a Gmail message to the salon manager.\nreturn $input.all().map(i => ({ json: { to: 'salon manager', subject: `Fellwerk: message needs a person (${i.json.category}, ${i.json.salon_id || 'salon unknown'})`, why: i.json.check_notes, draft_not_sent: i.json.draft_reply } }));",
+        "mode": "runOnceForAllItems"
       },
       "id": "5c7a96e2-4d61-5a4d-bf47-ee8a1b05d4ff",
       "name": "Alert salon manager (email)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1860,
-        300
+        2300,
+        420
       ]
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ category: $json.category, salon_id: $json.salon_id, proposed_slots: $json.proposed_slots, upsell: $json.upsell, needs_human: $json.needs_human, check_notes: $json.check_notes, status: $json.status, draft_reply: $json.draft_reply }) }}",
+        "responseBody": "={{ JSON.stringify({ category: $json.category, salon_id: $json.salon_id, requested_day: $json.requested_day, proposed_slots: $json.proposed_slots, upsell: $json.upsell, freed_slot: $json.freed_slot, waitlist_status: $json.waitlist_status, waitlist_id: $json.waitlist_id, needs_human: $json.needs_human, check_notes: $json.check_notes, status: $json.status, draft_reply: $json.draft_reply }) }}",
         "options": {}
       },
       "id": "55634bcc-7a45-52e1-9da8-160cfc1dbbbd",
@@ -206,15 +296,15 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1860,
-        520
+        2300,
+        620
       ]
     },
     {
       "parameters": {
-        "content": "## Fellwerk AI booking assistant (Round 1 POC, Module 2)\nA customer message comes in → free slots are read from the calendar → the AI sorts the message, proposes real free slots + one fitting add-on and drafts a reply → saved to a sheet → front desk confirms and sends.\n**Pilot: nothing is sent or booked automatically.**\nComplaints, health questions, invented prices and AI errors go to the salon manager.\n\n**Demo version:** calendar = demo data, drafts and alerts are shown in the run instead of Google Sheets / Gmail. Only an OpenAI credential is needed.",
-        "height": 300,
-        "width": 520
+        "content": "## Fellwerk AI operations layer (Round 2)\n**M2 booking assistant:** message → real free slots + one add-on → draft reply → front desk confirms.\n**M3 staffing:** slots ranked quietest weekday first; flexible customers get Tue/Wed before Saturday; requested weekday logged for the staffing forecast.\n**M1 waitlist:** a cancellation frees the slot → offer drafted for the first matching waitlist customer.\n**Pilot: nothing is sent, booked or cancelled automatically.** Complaints, health, matted coats, anxious dogs, invented prices/slots and AI errors go to the salon manager.\n\n**Demo version:** calendar, weekday load and waitlist are demo data; drafts, waitlist offers and alerts are shown in the run instead of Google Sheets / Gmail. Only an OpenAI credential is needed.",
+        "height": 340,
+        "width": 640
       },
       "id": "6a625899-4303-56c6-9e63-fa58bdcc478a",
       "name": "Note",
@@ -222,7 +312,7 @@
       "typeVersion": 1,
       "position": [
         -40,
-        20
+        -40
       ]
     }
   ],
@@ -239,6 +329,28 @@
       ]
     },
     "Get free slots": {
+      "main": [
+        [
+          {
+            "node": "Get weekday load",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get weekday load": {
+      "main": [
+        [
+          {
+            "node": "Get waitlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get waitlist": {
       "main": [
         [
           {
@@ -282,7 +394,7 @@
       "main": [
         [
           {
-            "node": "Parse + safety checks",
+            "node": "Parse + checks + staffing + waitlist",
             "type": "main",
             "index": 0
           }
@@ -296,7 +408,7 @@
         ]
       ]
     },
-    "Parse + safety checks": {
+    "Parse + checks + staffing + waitlist": {
       "main": [
         [
           {
@@ -322,7 +434,35 @@
       "main": [
         [
           {
+            "node": "Slot freed?",
+            "type": "main",
+            "index": 0
+          },
+          {
             "node": "Needs a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot freed?": {
+      "main": [
+        [
+          {
+            "node": "Waitlist offer row (M1)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Waitlist offer row (M1)": {
+      "main": [
+        [
+          {
+            "node": "Save waitlist offer",
             "type": "main",
             "index": 0
           }

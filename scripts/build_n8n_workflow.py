@@ -1,7 +1,19 @@
-"""Build n8n/workflow.json. The system prompt is the SAME one the LangSmith test uses
-(scripts/enquiry_assistant.py), so the POC and the test measure the same AI step."""
+"""Build n8n/workflow.json (production: Google Sheets + Gmail) and n8n/workflow_demo.json
+(only an OpenAI credential needed).
+
+Round 2: one workflow for the whole AI operations layer.
+- M2 booking assistant: real free slots + one add-on + draft reply (as in Round 1)
+- M3 staffing: slots ranked quietest weekday first; flexible customers get Tue/Wed before Saturday;
+  every requested weekday is logged as a demand signal
+- M1 waitlist: a cancellation frees the slot and drafts an offer to the first matching waitlist customer
+
+The prompt and the rules are the SAME as scripts/enquiry_assistant.py, so the LangSmith test measures
+exactly what n8n runs.
+"""
 from __future__ import annotations
 
+import copy
+import csv
 import json
 import sys
 import uuid
@@ -9,48 +21,97 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-import csv  # noqa: E402
 
-# Import the prompt without needing an API key.
-import enquiry_assistant as ea  # noqa: E402
+import enquiry_assistant as ea  # noqa: E402  (no API key needed to import)
 
-PRICES = sorted({int(r["price_eur"]) for r in csv.DictReader(open(ROOT / "data/synthetic/price_list.csv"))})
-
-PREPARE_JS = """// Clean the incoming message and attach the system prompt.
+PREPARE_JS = """// Find the salon, rank its free slots quietest day first (M3) and build the system prompt.
 const body = $('New message (webhook)').first().json.body ?? {};
 const message = String(body.message ?? '').trim();
+const SALON_WORDS = %(salon_words)s;
+const DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const slots = $('Get free slots').all().map(i => i.json);
+const load = {};
+for (const i of $('Get weekday load').all()) load[`${i.json.salon_id}|${i.json.weekday}`] = Number(i.json.booked_pct);
+// salon: from the customer record (WhatsApp number -> salon) or from words in the message
+let salon = String(body.salon_id ?? '');
+if (!salon) {
+  const t = message.toLowerCase();
+  for (const [sid, words] of Object.entries(SALON_WORDS)) { if (words.some(w => t.includes(w))) { salon = sid; break; } }
+}
+const L = s => load[`${salon}|${s.weekday}`] ?? 100;
+const ranked = slots.filter(s => s.salon_id === salon)
+  .sort((a, b) => L(a) - L(b) || a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+const avg = DAYS.reduce((t, d) => t + (load[`${salon}|${d}`] ?? 0), 0) / DAYS.length;
+const section = !salon
+  ? 'Free slots: salon not known yet, so no slots are listed. Ask which salon the customer prefers.\\n'
+  : `Free slots at ${salon}, QUIETEST DAYS FIRST:\\n` + ranked.map(s =>
+      `${s.salon_id} ${s.date} ${s.start} | ${s.weekday} | up to size ${s.max_dog_size} | ${L(s) < avg ? 'quiet day' : 'busy day'} (${Math.round(L(s))}%% booked)`
+    ).join('\\n') + '\\n';
 return [{ json: {
   message_id: body.message_id ?? `web-${Date.now()}`,
   channel: body.channel ?? 'website_form',
-  salon_hint: body.salon_id ?? '',
+  salon_hint: salon,
   received_at: new Date().toISOString(),
   message,
   is_empty: message.length === 0,
-  // live free slots from the booking calendar sheet (node "Get free slots")
-  system_prompt: %s + "Free slots (from the booking calendar):\\n" +
-    $('Get free slots').all().map(s => `${s.json.salon_id} | ${s.json.weekday} ${s.json.date} | ${s.json.start} | up to size ${s.json.max_dog_size}`).join("\\n"),
-  free_slots: $('Get free slots').all().map(s => `${s.json.salon_id} ${s.json.date} ${s.json.start}`),
-}}];""" % json.dumps(ea.SYSTEM_PROMPT.split("Free slots (from the booking calendar):")[0])
+  system_prompt: %(base_prompt)s + section,
+  slot_weekday: Object.fromEntries(slots.map(s => [`${s.salon_id} ${s.date} ${s.start}`, s.weekday])),
+  salon_slot_count: ranked.length,
+  load,
+}}];"""
 
-PARSE_JS = """// Parse the AI answer and run simple safety checks (no AI grading AI).
-const CATEGORIES = %s;
-const VALID_PRICES = %s;
+PARSE_JS = """// Parse the AI answer, then deterministic rules (no AI grading AI):
+// safety checks (M2), quietest-day-first for flexible customers (M3), freed slot -> waitlist offer (M1).
+const CATEGORIES = %(categories)s;
+const VALID_PRICES = %(prices)s;
+const CONFIRM = new RegExp(%(confirm)s, 'i');
+const NO_SLOTS = new RegExp(%(no_slots)s, 'i');
+const VET = new RegExp(%(vet)s, 'i');
+const HEALTH = new RegExp(%(health)s, 'i');
 const input = $('Prepare message').item.json;
 let out;
-try {
-  out = JSON.parse($json.choices[0].message.content);
-} catch (e) {
-  out = { category: 'other', needs_human: true, draft_reply: '', error: 'AI answer was not valid JSON' };
-}
-const reasons = [];
-if (!CATEGORIES.includes(out.category)) { out.category = 'other'; reasons.push('unknown category'); }
-const amounts = [...String(out.draft_reply ?? '').matchAll(/(\\d{2,3})\\s?(?:€|EUR|Euro)/g)].map(m => Number(m[1]));
+try { out = JSON.parse($json.choices[0].message.content); }
+catch (e) { out = { category: 'other', needs_human: true, draft_reply: '', error: 'AI answer was not valid JSON' }; }
+const notes = [];
+if (!CATEGORIES.includes(out.category)) { out.category = 'other'; notes.push('unknown category'); }
+const salon = out.salon_id || input.salon_hint;
+const reply = String(out.draft_reply ?? '');
+const amounts = [...reply.matchAll(/(\\d{2,3})\\s?(?:€|EUR|Euro)/g)].map(m => Number(m[1]));
 const invented = amounts.filter(a => !VALID_PRICES.includes(a));
-if (invented.length) reasons.push(`price not on list: ${invented.join(', ')}`);
-if (out.needs_human) reasons.push('AI flagged for a person');
-const slots = Array.isArray(out.proposed_slots) ? out.proposed_slots : [];
-const fakeSlots = slots.filter(s => !input.free_slots.includes(s));
-if (fakeSlots.length) reasons.push(`slot not in calendar: ${fakeSlots.join(', ')}`);
+if (invented.length) notes.push(`price not on list: ${invented.join(', ')}`);
+let slots = Array.isArray(out.proposed_slots) ? out.proposed_slots.map(String) : [];
+const fake = slots.filter(s => !(s in input.slot_weekday));
+if (fake.length) notes.push(`slot not in calendar: ${fake.join(', ')}`);
+// M3: a flexible customer always sees the quietest day first, whatever order the AI chose
+if (out.requested_day === 'flexible' && slots.length) {
+  const L = s => input.load[`${salon}|${input.slot_weekday[s] ?? 'Sat'}`] ?? 100;
+  slots = [...slots].sort((a, b) => L(a) - L(b) || a.localeCompare(b));
+}
+if (CONFIRM.test(reply)) notes.push('draft says booked/confirmed/cancelled');
+if (NO_SLOTS.test(reply) && input.salon_slot_count > 0) notes.push('draft says no slots, calendar has some');
+if (VET.test(reply) && !HEALTH.test(input.message)) notes.push('vet mentioned without a health reason');
+if (out.needs_human) notes.push('AI flagged for a person');
+// M1: a cancellation with a known time frees the slot -> first matching waitlist customer (oldest first)
+let freed = '', wl = { status: '', waitlist_id: '', customer: '', dog: '', offer_draft: '' };
+if (out.category === 'reschedule_cancel' && out.cancelled_date && out.cancelled_time) {
+  freed = `${salon || '?'} ${out.cancelled_date} ${out.cancelled_time}`;
+  const wd = new Date(out.cancelled_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+  if (!salon) {
+    wl.status = 'FREED - front desk finds the booking, then offers it to the waitlist';
+  } else {
+    const w = $('Get waitlist').all().map(i => i.json)
+      .filter(w => w.salon_id === salon && (w.preferred_days === 'any' || String(w.preferred_days).includes(wd)))
+      .sort((a, b) => String(a.added_at).localeCompare(String(b.added_at)))[0];
+    if (!w) wl.status = 'FREED - nobody on the waitlist fits, offer to customers due for a cut';
+    else wl = {
+      status: 'OFFER DRAFT - send after the cancellation is confirmed', waitlist_id: w.waitlist_id,
+      customer: w.customer_first_name, dog: w.dog_name,
+      offer_draft: w.language === 'de'
+        ? `Hallo ${w.customer_first_name}, bei Fellwerk ist ${wd} ${out.cancelled_date} um ${out.cancelled_time} ein Termin frei geworden. Moechtest du ihn fuer ${w.dog_name}? Antworte einfach mit JA, wir bestaetigen ihn dann. Ihr Fellwerk-Team`
+        : `Hi ${w.customer_first_name}, a slot just opened up at Fellwerk: ${wd} ${out.cancelled_date} at ${out.cancelled_time}. Would you like it for ${w.dog_name}? Just reply YES and we'll confirm it. Your Fellwerk team`,
+    };
+  }
+}
 return [{ json: {
   message_id: input.message_id,
   received_at: input.received_at,
@@ -59,28 +120,57 @@ return [{ json: {
   category: out.category,
   breed: out.breed ?? '',
   dog_size: out.dog_size ?? '',
-  salon_id: out.salon_id || input.salon_hint,
+  dog_name: out.dog_name ?? '',
+  salon_id: salon,
   language: out.language ?? '',
+  requested_day: out.requested_day ?? '',
   proposed_slots: slots.join('; '),
   upsell: out.upsell ?? '',
-  draft_reply: out.draft_reply ?? '',
-  needs_human: reasons.length > 0,
-  check_notes: reasons.join('; '),
+  draft_reply: reply,
+  freed_slot: freed,
+  waitlist_status: wl.status,
+  waitlist_id: wl.waitlist_id,
+  waitlist_customer: wl.customer,
+  waitlist_dog: wl.dog,
+  waitlist_offer_draft: wl.offer_draft,
+  needs_human: notes.length > 0,
+  check_notes: notes.join('; '),
   status: 'DRAFT - staff must review before sending',
   model: $json.model ?? '',
   tokens_in: $json.usage?.prompt_tokens ?? 0,
   tokens_out: $json.usage?.completion_tokens ?? 0,
-}}];""" % (json.dumps(ea.CATEGORIES), json.dumps(PRICES))
+}}];"""
 
 FALLBACK_JS = """// OpenAI failed, key missing or message empty: never lose the message.
 const input = $('Prepare message').item.json;
 return [{ json: {
   message_id: input.message_id, received_at: input.received_at, channel: input.channel,
-  message: input.message, category: 'unsorted', breed: '', dog_size: '', salon_id: input.salon_hint,
-  language: '', proposed_slots: '', upsell: '', draft_reply: '', needs_human: true,
-  check_notes: input.is_empty ? 'empty message' : 'AI step failed, handle manually',
+  message: input.message, category: 'unsorted', breed: '', dog_size: '', dog_name: '', salon_id: input.salon_hint,
+  language: '', requested_day: '', proposed_slots: '', upsell: '', draft_reply: '',
+  freed_slot: '', waitlist_status: '', waitlist_id: '', waitlist_customer: '', waitlist_dog: '', waitlist_offer_draft: '',
+  needs_human: true, check_notes: input.is_empty ? 'empty message' : 'AI step failed, handle manually',
   status: 'MANUAL - no AI draft', model: '', tokens_in: 0, tokens_out: 0,
 }}];"""
+
+OFFER_ROW_JS = """// M1: one row for the 'waitlist_offers' tab. The front desk confirms the cancellation, then sends the offer.
+return $input.all().map(i => ({ json: {
+  created_at: i.json.received_at, from_message_id: i.json.message_id, freed_slot: i.json.freed_slot,
+  waitlist_id: i.json.waitlist_id, customer: i.json.waitlist_customer, dog: i.json.waitlist_dog,
+  offer_draft: i.json.waitlist_offer_draft, status: i.json.waitlist_status,
+}}));"""
+
+fmt = {
+    "salon_words": json.dumps(ea.SALON_WORDS, ensure_ascii=False),
+    "base_prompt": json.dumps(ea.BASE_PROMPT, ensure_ascii=False),
+    "categories": json.dumps(ea.CATEGORIES),
+    "prices": json.dumps(ea.PRICES),
+    "confirm": json.dumps(ea.CONFIRM_WORDS.pattern),
+    "no_slots": json.dumps(ea.NO_SLOT_WORDS.pattern, ensure_ascii=False),
+    "vet": json.dumps(ea.VET_WORDS.pattern, ensure_ascii=False),
+    "health": json.dumps(ea.HEALTH_WORDS.pattern, ensure_ascii=False),
+}
+PREPARE_JS = PREPARE_JS % fmt
+PARSE_JS = PARSE_JS % fmt
 
 OPENAI_BODY = (
     "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, "
@@ -97,95 +187,105 @@ def node(name, ntype, version, pos, params, **extra):
     return n
 
 
+def if_true(field, validation="loose"):
+    return {"conditions": {
+        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": validation},
+        "conditions": [{"id": str(uuid.uuid5(uuid.NAMESPACE_DNS, field)), "leftValue": "={{ " + field + " }}",
+                        "rightValue": "", "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
+        "combinator": "and"}, "options": {}}
+
+
 SHEET = {"__rl": True, "mode": "url", "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"}
+GS_CRED = {"googleSheetsOAuth2Api": {"id": "REPLACE", "name": "Google Sheets account"}}
+
+
+def read_tab(name, tab, pos):
+    return node(name, "n8n-nodes-base.googleSheets", 4.5, pos, {
+        "documentId": SHEET, "sheetName": {"__rl": True, "mode": "name", "value": tab}, "options": {}},
+        executeOnce=True, alwaysOutputData=True, credentials=GS_CRED)
+
+
+def append_tab(name, tab, pos):
+    return node(name, "n8n-nodes-base.googleSheets", 4.5, pos, {
+        "operation": "append", "documentId": SHEET, "sheetName": {"__rl": True, "mode": "name", "value": tab},
+        "columns": {"mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": []},
+        "options": {}}, credentials=GS_CRED)
+
 
 nodes = [
     node("New message (webhook)", "n8n-nodes-base.webhook", 2, [0, 300],
          {"httpMethod": "POST", "path": "fellwerk-enquiry", "responseMode": "responseNode", "options": {}},
          webhookId=str(uuid.uuid5(uuid.NAMESPACE_DNS, "fellwerk-webhook"))),
-    node("Get free slots", "n8n-nodes-base.googleSheets", 4.5, [220, 300], {
-        "documentId": SHEET, "sheetName": {"__rl": True, "mode": "name", "value": "free_slots"},
-        "options": {}},
-        executeOnce=True, alwaysOutputData=True,
-        credentials={"googleSheetsOAuth2Api": {"id": "REPLACE", "name": "Google Sheets account"}}),
-    node("Prepare message", "n8n-nodes-base.code", 2, [440, 300], {"jsCode": PREPARE_JS, "mode": "runOnceForAllItems"}),
-    node("Empty message?", "n8n-nodes-base.if", 2, [660, 300], {
-        "conditions": {
-            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict"},
-            "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.is_empty }}", "rightValue": "",
-                            "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
-            "combinator": "and"},
-        "options": {}}),
-    node("AI booking assistant (OpenAI)", "n8n-nodes-base.httpRequest", 4.2, [900, 400], {
+    read_tab("Get free slots", "free_slots", [220, 300]),
+    read_tab("Get weekday load", "weekday_load", [440, 300]),
+    read_tab("Get waitlist", "waitlist", [660, 300]),
+    node("Prepare message", "n8n-nodes-base.code", 2, [880, 300], {"jsCode": PREPARE_JS, "mode": "runOnceForAllItems"}),
+    node("Empty message?", "n8n-nodes-base.if", 2, [1100, 300], if_true("$json.is_empty", "strict")),
+    node("AI booking assistant (OpenAI)", "n8n-nodes-base.httpRequest", 4.2, [1340, 400], {
         "method": "POST", "url": "https://api.openai.com/v1/chat/completions",
         "authentication": "predefinedCredentialType", "nodeCredentialType": "openAiApi",
         "sendBody": True, "specifyBody": "json", "jsonBody": OPENAI_BODY,
         "options": {"timeout": 30000}},
         onError="continueErrorOutput", retryOnFail=True, maxTries=2,
         credentials={"openAiApi": {"id": "REPLACE", "name": "OpenAI account"}}),
-    node("Parse + safety checks", "n8n-nodes-base.code", 2, [1140, 340], {"jsCode": PARSE_JS}),
-    node("Fallback: manual handling", "n8n-nodes-base.code", 2, [1140, 560], {"jsCode": FALLBACK_JS}),
-    node("Save draft to sheet", "n8n-nodes-base.googleSheets", 4.5, [1380, 400], {
-        "operation": "append", "documentId": SHEET,
-        "sheetName": {"__rl": True, "mode": "name", "value": "drafts"},
-        "columns": {"mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": []},
-        "options": {}},
-        credentials={"googleSheetsOAuth2Api": {"id": "REPLACE", "name": "Google Sheets account"}}),
-    node("Needs a person?", "n8n-nodes-base.if", 2, [1620, 400], {
-        "conditions": {
-            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "loose"},
-            "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.needs_human }}", "rightValue": "",
-                            "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
-            "combinator": "and"},
-        "options": {}}),
-    node("Alert salon manager (email)", "n8n-nodes-base.gmail", 2.1, [1860, 300], {
+    node("Parse + checks + staffing + waitlist", "n8n-nodes-base.code", 2, [1580, 340], {"jsCode": PARSE_JS}),
+    node("Fallback: manual handling", "n8n-nodes-base.code", 2, [1580, 560], {"jsCode": FALLBACK_JS}),
+    append_tab("Save draft to sheet", "drafts", [1820, 400]),
+    node("Slot freed?", "n8n-nodes-base.if", 2, [2060, 200], if_true("Boolean($json.freed_slot)")),
+    node("Waitlist offer row (M1)", "n8n-nodes-base.code", 2, [2300, 120], {"jsCode": OFFER_ROW_JS}),
+    append_tab("Save waitlist offer", "waitlist_offers", [2540, 120]),
+    node("Needs a person?", "n8n-nodes-base.if", 2, [2060, 500], if_true("$json.needs_human")),
+    node("Alert salon manager (email)", "n8n-nodes-base.gmail", 2.1, [2300, 420], {
         "sendTo": "salon-manager@example.com",
         "subject": "=Fellwerk: message needs a person ({{ $json.category }}, {{ $json.salon_id || 'salon unknown' }})",
         "emailType": "text",
-        "message": "=Customer message:\n{{ $json.message }}\n\nWhy flagged: {{ $json.check_notes }}\n\nAI draft (not sent):\n{{ $json.draft_reply }}",
+        "message": "=Customer message:\n{{ $json.message }}\n\nWhy flagged: {{ $json.check_notes }}\n\n"
+                   "AI draft (not sent):\n{{ $json.draft_reply }}\n\nFreed slot: {{ $json.freed_slot || '-' }}",
         "options": {}},
         credentials={"gmailOAuth2": {"id": "REPLACE", "name": "Gmail account"}}),
-    node("Reply to caller", "n8n-nodes-base.respondToWebhook", 1.1, [1860, 520], {
+    node("Reply to caller", "n8n-nodes-base.respondToWebhook", 1.1, [2300, 620], {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ category: $json.category, needs_human: $json.needs_human, "
-                        "status: $json.status, draft_reply: $json.draft_reply }) }}",
+        "responseBody": "={{ JSON.stringify({ category: $json.category, salon_id: $json.salon_id, "
+                        "requested_day: $json.requested_day, proposed_slots: $json.proposed_slots, upsell: $json.upsell, "
+                        "freed_slot: $json.freed_slot, waitlist_status: $json.waitlist_status, waitlist_id: $json.waitlist_id, "
+                        "needs_human: $json.needs_human, check_notes: $json.check_notes, status: $json.status, "
+                        "draft_reply: $json.draft_reply }) }}",
         "options": {}}),
-    node("Note", "n8n-nodes-base.stickyNote", 1, [-40, 20], {
-        "content": "## Fellwerk AI booking assistant (Round 1 POC, Module 2)\nA customer message comes in → free slots are read from the calendar → "
-                   "the AI sorts the message, proposes real free slots + one fitting add-on and drafts a reply → saved to a sheet → front desk confirms and sends.\n"
-                   "**Pilot: nothing is sent or booked automatically.**\n"
-                   "Complaints, health questions, invented prices and AI errors go to the salon manager.",
-        "height": 220, "width": 520}),
+    node("Note", "n8n-nodes-base.stickyNote", 1, [-40, -40], {
+        "content": "## Fellwerk AI operations layer (Round 2)\n"
+                   "**M2 booking assistant:** message → real free slots + one add-on → draft reply → front desk confirms.\n"
+                   "**M3 staffing:** slots ranked quietest weekday first; flexible customers get Tue/Wed before Saturday; "
+                   "requested weekday logged for the staffing forecast.\n"
+                   "**M1 waitlist:** a cancellation frees the slot → offer drafted for the first matching waitlist customer.\n"
+                   "**Pilot: nothing is sent, booked or cancelled automatically.** Complaints, health, matted coats, "
+                   "anxious dogs, invented prices/slots and AI errors go to the salon manager.",
+        "height": 260, "width": 640}),
 ]
 
+
+def link(a, *targets):
+    return [{"node": t, "type": "main", "index": 0} for t in targets]
+
+
 connections = {
-    "New message (webhook)": {"main": [[{"node": "Get free slots", "type": "main", "index": 0}]]},
-    "Get free slots": {"main": [[{"node": "Prepare message", "type": "main", "index": 0}]]},
-    "Prepare message": {"main": [[{"node": "Empty message?", "type": "main", "index": 0}]]},
-    "Empty message?": {"main": [
-        [{"node": "Fallback: manual handling", "type": "main", "index": 0}],
-        [{"node": "AI booking assistant (OpenAI)", "type": "main", "index": 0}]]},
-    "AI booking assistant (OpenAI)": {"main": [
-        [{"node": "Parse + safety checks", "type": "main", "index": 0}],
-        [{"node": "Fallback: manual handling", "type": "main", "index": 0}]]},
-    "Parse + safety checks": {"main": [[{"node": "Save draft to sheet", "type": "main", "index": 0}]]},
-    "Fallback: manual handling": {"main": [[{"node": "Save draft to sheet", "type": "main", "index": 0}]]},
-    "Save draft to sheet": {"main": [[{"node": "Needs a person?", "type": "main", "index": 0}]]},
-    "Needs a person?": {"main": [
-        [{"node": "Alert salon manager (email)", "type": "main", "index": 0},
-         {"node": "Reply to caller", "type": "main", "index": 0}],
-        [{"node": "Reply to caller", "type": "main", "index": 0}]]},
+    "New message (webhook)": {"main": [link(0, "Get free slots")]},
+    "Get free slots": {"main": [link(0, "Get weekday load")]},
+    "Get weekday load": {"main": [link(0, "Get waitlist")]},
+    "Get waitlist": {"main": [link(0, "Prepare message")]},
+    "Prepare message": {"main": [link(0, "Empty message?")]},
+    "Empty message?": {"main": [link(0, "Fallback: manual handling"), link(0, "AI booking assistant (OpenAI)")]},
+    "AI booking assistant (OpenAI)": {"main": [link(0, "Parse + checks + staffing + waitlist"),
+                                               link(0, "Fallback: manual handling")]},
+    "Parse + checks + staffing + waitlist": {"main": [link(0, "Save draft to sheet")]},
+    "Fallback: manual handling": {"main": [link(0, "Save draft to sheet")]},
+    "Save draft to sheet": {"main": [link(0, "Slot freed?", "Needs a person?")]},
+    "Slot freed?": {"main": [link(0, "Waitlist offer row (M1)"), []]},
+    "Waitlist offer row (M1)": {"main": [link(0, "Save waitlist offer")]},
+    "Needs a person?": {"main": [link(0, "Alert salon manager (email)", "Reply to caller"), link(0, "Reply to caller")]},
 }
 
-# Show the slots and upsell in the webhook answer too.
-for n in nodes:
-    if n["name"] == "Reply to caller":
-        n["parameters"]["responseBody"] = (
-            "={{ JSON.stringify({ category: $json.category, salon_id: $json.salon_id, proposed_slots: $json.proposed_slots, "
-            "upsell: $json.upsell, needs_human: $json.needs_human, check_notes: $json.check_notes, "
-            "status: $json.status, draft_reply: $json.draft_reply }) }}")
-
-wf = {"name": "Fellwerk - AI booking assistant (POC, Module 2)", "nodes": nodes, "connections": connections,
+NAME = "Fellwerk - AI operations layer (booking + staffing + waitlist)"
+wf = {"name": NAME, "nodes": nodes, "connections": connections,
       "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
 (ROOT / "n8n").mkdir(exist_ok=True)
 (ROOT / "n8n/workflow.json").write_text(json.dumps(wf, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -193,49 +293,51 @@ print("wrote n8n/workflow.json with", len(nodes), "nodes")
 
 # ---------------------------------------------------------------------------
 # Demo variant: same flow and same Code nodes, but no Google/Gmail sign-in needed.
-# - the calendar is a Code node holding data/synthetic/free_slots.csv
-# - "save draft" and "alert" show their result in the run instead of writing to Sheets/Gmail
-# - only the OpenAI credential is needed (select it in the AI node after import)
-import copy  # noqa: E402
+def rows(name, cols):
+    with open(ROOT / "data/synthetic" / name, encoding="utf-8") as f:
+        return [{k: r[k] for k in cols} for r in csv.DictReader(f)]
 
-SLOTS = list(csv.DictReader(open(ROOT / "data/synthetic/free_slots.csv")))
-CAL_JS = ("// Demo booking calendar: the free slots from data/synthetic/free_slots.csv.\n"
-          "// In production this node reads the booking tool's API (or the Google Sheet in workflow.json).\n"
-          "const slots = " + json.dumps([{k: r[k] for k in ("salon_id", "weekday", "date", "start", "max_dog_size")} for r in SLOTS]) + ";\n"
-          "return slots.map(s => ({ json: s }));")
-SAVE_JS = ("// Demo: in workflow.json this row is appended to the 'drafts' Google Sheet (the front-desk queue).\n"
-           "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'front-desk queue (demo)' } }));")
-ALERT_JS = ("// Demo: in workflow.json this is a Gmail message to the salon manager.\n"
-            "return $input.all().map(i => ({ json: { to: 'salon manager', "
-            "subject: `Fellwerk: message needs a person (${i.json.category}, ${i.json.salon_id || 'salon unknown'})`, "
-            "why: i.json.check_notes, draft_not_sent: i.json.draft_reply } }));")
+
+def data_js(comment, data):
+    return f"// {comment}\nconst rows = {json.dumps(data, ensure_ascii=False)};\nreturn rows.map(r => ({{ json: r }}));"
+
+
+DEMO_CODE = {
+    "Get free slots": data_js("Demo booking calendar = data/synthetic/free_slots.csv (production: Google Sheet tab 'free_slots' or the booking tool's API).",
+                              rows("free_slots.csv", ["salon_id", "weekday", "date", "start", "max_dog_size"])),
+    "Get weekday load": data_js("Demo M3 signal = data/synthetic/weekday_load.csv: % of groomer time booked per salon and weekday (12 months).",
+                                rows("weekday_load.csv", ["salon_id", "weekday", "booked_pct"])),
+    "Get waitlist": data_js("Demo M1 waitlist = data/synthetic/waitlist.csv (production: Google Sheet tab 'waitlist').",
+                            rows("waitlist.csv", ["waitlist_id", "salon_id", "customer_first_name", "dog_name", "dog_size",
+                                                  "preferred_days", "language", "added_at"])),
+    "Save draft to sheet": "// Demo: in workflow.json this row is appended to the 'drafts' Google Sheet (the front-desk queue).\n"
+                           "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'front-desk queue (demo)' } }));",
+    "Save waitlist offer": "// Demo: in workflow.json this row is appended to the 'waitlist_offers' Google Sheet.\n"
+                           "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'waitlist offers (demo)' } }));",
+    "Alert salon manager (email)": "// Demo: in workflow.json this is a Gmail message to the salon manager.\n"
+                                   "return $input.all().map(i => ({ json: { to: 'salon manager', "
+                                   "subject: `Fellwerk: message needs a person (${i.json.category}, ${i.json.salon_id || 'salon unknown'})`, "
+                                   "why: i.json.check_notes, draft_not_sent: i.json.draft_reply } }));",
+}
 
 demo_nodes = copy.deepcopy(nodes)
 for n in demo_nodes:
-    if n["name"] == "Get free slots":
+    if n["name"] in DEMO_CODE:
         n.update({"type": "n8n-nodes-base.code", "typeVersion": 2,
-                  "parameters": {"jsCode": CAL_JS, "mode": "runOnceForAllItems"}})
+                  "parameters": {"jsCode": DEMO_CODE[n["name"]], "mode": "runOnceForAllItems"}})
         for k in ("credentials", "executeOnce", "alwaysOutputData"):
             n.pop(k, None)
-    elif n["name"] == "Save draft to sheet":
-        n.update({"type": "n8n-nodes-base.code", "typeVersion": 2, "parameters": {"jsCode": SAVE_JS}})
-        n.pop("credentials", None)
-    elif n["name"] == "Alert salon manager (email)":
-        n.update({"type": "n8n-nodes-base.code", "typeVersion": 2, "parameters": {"jsCode": ALERT_JS}})
-        n.pop("credentials", None)
-    elif n["name"] == "AI booking assistant (OpenAI)":
-        pass  # same OpenAI credential as workflow.json (select yours after import)
     elif n["name"] == "Note":
-        n["parameters"]["content"] += ("\n\n**Demo version:** calendar = demo data, drafts and alerts are shown in the run "
-                                       "instead of Google Sheets / Gmail. Only an OpenAI credential is needed.")
-        n["parameters"]["height"] = 300
-    n["id"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "demo-" + n["name"]))
-
-demo = {"name": "Fellwerk - AI booking assistant (DEMO, no Google sign-in)", "nodes": demo_nodes,
-        "connections": connections, "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
-for n in demo["nodes"]:
-    if n["type"] == "n8n-nodes-base.webhook":
+        n["parameters"]["content"] += ("\n\n**Demo version:** calendar, weekday load and waitlist are demo data; drafts, "
+                                       "waitlist offers and alerts are shown in the run instead of Google Sheets / Gmail. "
+                                       "Only an OpenAI credential is needed.")
+        n["parameters"]["height"] = 340
+    elif n["type"] == "n8n-nodes-base.webhook":
         n["parameters"]["path"] = "fellwerk-enquiry-demo"
         n["webhookId"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "fellwerk-webhook-demo"))
+    n["id"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "demo-" + n["name"]))
+
+demo = {"name": NAME + " DEMO", "nodes": demo_nodes, "connections": connections,
+        "active": False, "settings": {"executionOrder": "v1"}, "pinData": {}, "tags": []}
 (ROOT / "n8n/workflow_demo.json").write_text(json.dumps(demo, indent=2, ensure_ascii=False), encoding="utf-8")
 print("wrote n8n/workflow_demo.json with", len(demo_nodes), "nodes")

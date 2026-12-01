@@ -1,0 +1,41 @@
+waitlist_id,salon_id,customer_first_name,dog_name,breed,dog_size,preferred_days,language,added_at,data_label
+W001,BER-CH,Sophie,Kiki,Yorkshire Terrier,S,Tue/Wed,en,2026-11-11,synthetic
+W002,BER-CH,Max,Luna,Maltese,S,Fri/Sat,en,2026-11-15,synthetic
+W003,BER-CH,Felix,Ole,Australian Shepherd,L,any,de,2026-11-26,synthetic
+W004,BER-CH,Mia,Lotte,Pudel,M,Tue/Wed,de,2026-11-29,synthetic
+W005,BER-FH,Hannah,Nala,Samoyed,L,any,de,2026-11-11,synthetic
+W006,BER-FH,Max,Emil,Border Terrier,S,Thu,de,2026-11-13,synthetic
+W007,BER-FH,Sophie,Emil,Border Terrier,S,Thu,en,2026-11-14,synthetic
+W008,BER-FH,Max,Nala,Samoyed,L,Wed,de,2026-11-28,synthetic
+W009,BER-KB,Jan,Nala,Samoyed,L,Wed,de,2026-11-13,synthetic
+W010,BER-KB,Laura,Nala,Samoyed,L,Fri,de,2026-11-17,synthetic
+W011,BER-KB,Sarah,Pepe,Havanese,S,Sat,de,2026-11-24,synthetic
+W012,BER-KB,Lea,Emil,Border Terrier,S,any,de,2026-11-25,synthetic
+W013,BER-PB,Felix,Luna,Maltese,S,any,en,2026-11-11,synthetic
+W014,BER-PB,Sophie,Kiki,Yorkshire Terrier,S,Sat,de,2026-11-12,synthetic
+W015,BER-PB,Jonas,Frieda,Shih Tzu,S,any,en,2026-11-23,synthetic
+W016,BER-PB,Max,Emil,Border Terrier,S,Fri,de,2026-11-26,synthetic
+W017,BER-ST,Emma,Luna,Maltese,S,Tue/Wed,de,2026-11-11,synthetic
+W018,BER-ST,Ben,Oskar,Schnauzer,M,Tue/Wed,en,2026-11-12,synthetic
+W019,BER-ST,Lea,Pepe,Havanese,S,Fri/Sat,de,2026-11-20,synthetic
+W020,BER-ST,Lukas,Oskar,Schnauzer,M,Tue/Wed,de,2026-11-22,synthetic
+W021,CGN-01,Lukas,Lotte,Pudel,M,any,de,2026-11-13,synthetic
+W022,CGN-01,Lea,Bruno,Cockapoo,M,Wed,en,2026-11-14,synthetic
+W023,CGN-01,Emma,Pepe,Havanese,S,Fri,de,2026-11-25,synthetic
+W024,CGN-01,Max,Luna,Maltese,S,Tue/Wed,en,2026-11-25,synthetic
+W025,HAM-01,Sophie,Frieda,Shih Tzu,S,any,de,2026-11-14,synthetic
+W026,HAM-01,Emma,Emil,Border Terrier,S,Sat,de,2026-11-22,synthetic
+W027,HAM-01,Sarah,Rocky,Labradoodle,M,Thu,de,2026-11-23,synthetic
+W028,HAM-01,Felix,Frieda,Shih Tzu,S,any,en,2026-11-28,synthetic
+W029,LEI-01,Hannah,Rocky,Labradoodle,M,Sat,en,2026-11-13,synthetic
+W030,LEI-01,Emma,Ole,Australian Shepherd,L,Thu,de,2026-11-14,synthetic
+W031,LEI-01,Sarah,Rocky,Labradoodle,M,Fri,de,2026-11-14,synthetic
+W032,LEI-01,David,Oskar,Schnauzer,M,any,en,2026-11-27,synthetic
+W033,MUC-01,Hannah,Lotte,Pudel,M,any,de,2026-11-12,synthetic
+W034,MUC-01,Laura,Frieda,Shih Tzu,S,Tue,de,2026-11-20,synthetic
+W035,MUC-01,Jonas,Nala,Samoyed,L,any,de,2026-11-28,synthetic
+W036,MUC-01,Sarah,Ole,Australian Shepherd,L,any,de,2026-11-29,synthetic
+W037,POT-01,Julia,Ole,Australian Shepherd,L,any,en,2026-11-11,synthetic
+W038,POT-01,Ben,Pepe,Havanese,S,any,en,2026-11-21,synthetic
+W039,POT-01,Lukas,Frieda,Shih Tzu,S,Tue,de,2026-11-22,synthetic
+W040,POT-01,Nina,Rocky,Labradoodle,M,any,de,2026-11-24,synthetic
