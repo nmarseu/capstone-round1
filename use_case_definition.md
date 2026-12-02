@@ -67,3 +67,15 @@ Details: [`mvp_documentation.md`](mvp_documentation.md). Starting point: [`poc_d
 - **EU AI Act:** M2 is limited risk (disclosure, Art. 50); everything else minimal; the rota stays out of high-risk by design ([`eu_ai_act_compliance.md`](eu_ai_act_compliance.md)).
 - **GDPR:** only message text goes to the AI; consent for reminders; works council informed before M3 ([`gdpr_documentation.md`](gdpr_documentation.md)).
 - **Budget and team:** one freelancer (≈ 35 days) + the ops lead; no IT department.
+
+## 8. Beyond grooming: the same layer for other appointment businesses
+The layer is not specific to dogs. Its three jobs (answer booking requests 24/7 with real free slots, refill empty slots, put staff hours where customers book) fit any business that sells **time slots with scarce skilled staff**:
+
+| Business | Same problem | What changes |
+|---|---|---|
+| **Barber shops, hair and beauty salons** | No-shows, Saturday peaks, messages while hands are busy | Price list and services; no vet rule, but allergy and skin questions go to a person |
+| **Massage and wellness studios** | Late cancellations, quiet weekday mornings, therapists with different skills | Skills (e.g. sports massage, pregnancy massage) instead of "large dogs" |
+| **Physiotherapy and similar practices** | Waitlists, rebooking after a series of sessions | Health data (Art. 9 GDPR) makes compliance stricter: needs its own DPIA |
+| **Car workshops, bike repair, tattoo studios** | Bookings by message, jobs of different lengths, specialist staff | Slot length depends on the job |
+
+What stays the same: the n8n workflow, the "AI writes, code checks, a person sends" rule, the quiet-day-first ranking, waitlist offers, reminders and the rota rule. What changes is mostly data: price list, services, skills and the business-specific escalation rules. For Fellwerk this is an **option, not part of the business case**: the numbers in [`roi_risk_assessment.md`](roi_risk_assessment.md) count only the 10 grooming salons.

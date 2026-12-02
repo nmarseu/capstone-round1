@@ -29,7 +29,7 @@ Built in the order **M2 → M1 → M3**: M2 is the channel the others talk throu
 | **4. Roll out M2 + M1** | Jun – Jul 2027 (8 wks) | Remaining 8 salons in 3 waves; 3-h training per salon (AI Act Art. 4). Optional: auto-confirm simple bookings if KPIs held and the AI disclosure is in place | Same KPIs in every salon |
 | **5. M3 Smart staffing** | Aug – Sep 2027 (8 wks) | Works council informed; Monday plan + rota suggestion (already in the MVP) as a **shadow plan** next to the managers' own rota, then used in 3 salons | Overbooked days < 10%, under-70% days < 15%; managers find it useful |
 | **6. Run and improve** | from Oct 2027 | Monthly KPI review on the dashboard; quarterly model retrain; decide on a learned demand forecast for M3 | – |
-| **7. Expand** | 2028 | Options, each with its own business case: new-salon location planning from demand data; groomer training planning; customer app; offer the layer to other grooming salons | Year-2 value ≥ €150k |
+| **7. Expand** | 2028 | Options, each with its own business case: new-salon location planning from demand data; groomer training planning; customer app; reuse the layer for other appointment businesses (barber shops, massage studios; see [`use_case_definition.md`](use_case_definition.md#8-beyond-grooming-the-same-layer-for-other-appointment-businesses)) | Year-2 value ≥ €150k |
 
 ### The first 90 days after "go" (mid-Jan → mid-Apr 2027)
 | Weeks | Action | Owner |
