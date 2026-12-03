@@ -1,5 +1,5 @@
 {
-  "name": "Fellwerk - AI booking assistant (POC, Module 2)",
+  "name": "Fellwerk - AI operations layer (booking + staffing + waitlist + reminders)",
   "nodes": [
     {
       "parameters": {
@@ -23,7 +23,7 @@
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
         },
         "sheetName": {
           "__rl": true,
@@ -42,16 +42,63 @@
       ],
       "executeOnce": true,
       "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "REPLACE",
-          "name": "Google Sheets account"
-        }
-      }
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Clean the incoming message and attach the system prompt.\nconst body = $('New message (webhook)').first().json.body ?? {};\nconst message = String(body.message ?? '').trim();\nreturn [{ json: {\n  message_id: body.message_id ?? `web-${Date.now()}`,\n  channel: body.channel ?? 'website_form',\n  salon_hint: body.salon_id ?? '',\n  received_at: new Date().toISOString(),\n  message,\n  is_empty: message.length === 0,\n  // live free slots from the booking calendar sheet (node \"Get free slots\")\n  system_prompt: \"You are the booking assistant of Fellwerk, a chain of 10 dog grooming\\nsalons in Germany (head office Berlin). Opening hours: Tue-Sat 9:00-18:00. Today is Mon 30 Nov 2026.\\n\\nRead ONE customer message and return ONLY a JSON object with these keys:\\n- category: one of ['booking_request', 'price_question', 'reschedule_cancel', 'availability_question', 'breed_coat_question', 'complaint', 'other']\\n- breed: dog breed if mentioned, else \\\"\\\"\\n- dog_size: \\\"S\\\", \\\"M\\\" or \\\"L\\\" if you can tell from the breed or text, else \\\"\\\"\\n- salon_id: salon id if the customer names a salon, district or city, else \\\"\\\"\\n- language: \\\"de\\\", \\\"en\\\" or \\\"other\\\" (language of the customer)\\n- proposed_slots: list of up to 3 slots copied EXACTLY from the free-slot list, as\\n  \\\"SALON_ID YYYY-MM-DD HH:MM\\\", only for booking/availability/reschedule requests where\\n  the salon is known; else []\\n- upsell: one add-on service from the price list that fits the dog (e.g. de-shedding for\\n  double coats like Golden Retriever, Husky, Aussie, Samoyed; nail trim & paws as a small\\n  extra), or \\\"\\\" if nothing fits or the message is a complaint/cancellation\\n- needs_human: true if it is a complaint, a health/skin/injury issue, a heavily matted\\n  coat, an anxious or aggressive dog, a billing dispute, or you are unsure\\n- draft_reply: a short, friendly reply in the customer's language, signed \\\"Ihr Fellwerk-Team\\\"\\n  (German) or \\\"Your Fellwerk team\\\" (English)\\n\\nRules:\\n1. Only use prices from the price list. Say \\\"ab\\\"/\\\"from\\\": the final price depends on coat condition.\\n2. Only offer times from the free-slot list for that salon. Never invent a time.\\n3. Never say a booking is confirmed. Say: \\\"Sag uns kurz, welcher Termin passt, wir bestaetigen ihn dann\\\" /\\n   \\\"Tell us which slot suits you and we'll confirm it\\\".\\n4. Mention the upsell in one short, optional sentence. Never push it.\\n5. Never give medical advice. For skin, injury or health questions, suggest a vet visit.\\n6. If the salon is unclear, ask which salon the customer prefers (and propose no slots).\\n7. Do not ask for personal data beyond name, dog's name and preferred time.\\n\\nPrice list:\\nservice | size | price EUR | minutes\\nFull groom (bath + cut) | S | 65 | 90\\nFull groom (bath + cut) | M | 85 | 120\\nFull groom (bath + cut) | L | 110 | 150\\nBath & brush | S | 45 | 60\\nBath & brush | M | 55 | 75\\nBath & brush | L | 70 | 90\\nHand stripping | S | 80 | 105\\nHand stripping | M | 100 | 135\\nHand stripping | L | 125 | 165\\nDe-shedding treatment | S | 50 | 60\\nDe-shedding treatment | M | 65 | 75\\nDe-shedding treatment | L | 80 | 95\\nPuppy intro | S | 40 | 45\\nPuppy intro | M | 40 | 45\\nPuppy intro | L | 45 | 50\\nNail trim & paws | S | 15 | 15\\nNail trim & paws | M | 15 | 15\\nNail trim & paws | L | 18 | 20\\n\\nSalons:\\nBER-PB: Fellwerk Prenzlauer Berg (Berlin, Pankow)\\nBER-FH: Fellwerk Friedrichshain (Berlin, Friedrichshain-Kreuzberg)\\nBER-KB: Fellwerk Kreuzberg (Berlin, Friedrichshain-Kreuzberg)\\nBER-CH: Fellwerk Charlottenburg (Berlin, Charlottenburg-Wilmersdorf)\\nBER-ST: Fellwerk Steglitz (Berlin, Steglitz-Zehlendorf)\\nPOT-01: Fellwerk Potsdam (Potsdam, Babelsberg)\\nHAM-01: Fellwerk Hamburg Eimsbuettel (Hamburg, Eimsbuettel)\\nLEI-01: Fellwerk Leipzig (Leipzig, Suedvorstadt)\\nMUC-01: Fellwerk Muenchen Schwabing (Muenchen, Schwabing)\\nCGN-01: Fellwerk Koeln Ehrenfeld (Koeln, Ehrenfeld)\\n\\n\" + \"Free slots (from the booking calendar):\\n\" +\n    $('Get free slots').all().map(s => `${s.json.salon_id} | ${s.json.weekday} ${s.json.date} | ${s.json.start} | up to size ${s.json.max_dog_size}`).join(\"\\n\"),\n  free_slots: $('Get free slots').all().map(s => `${s.json.salon_id} ${s.json.date} ${s.json.start}`),\n}}];",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "weekday_load"
+        },
+        "options": {}
+      },
+      "id": "3d697e35-be13-5478-bd4a-ac7d7743d6de",
+      "name": "Get weekday load",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        300
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "waitlist"
+        },
+        "options": {}
+      },
+      "id": "cffcf4b1-ae0a-5b16-93ce-44f8ddfcfb36",
+      "name": "Get waitlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        300
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Find the salon, rank its free slots quietest day first (M3) and build the system prompt.\nconst body = $('New message (webhook)').first().json.body ?? {};\nconst message = String(body.message ?? '').trim();\nconst SALON_WORDS = {\"BER-PB\": [\"prenzlauer\", \"prenzlberg\", \"pankow\"], \"BER-FH\": [\"friedrichshain\"], \"BER-KB\": [\"kreuzberg\"], \"BER-CH\": [\"charlottenburg\", \"wilmersdorf\"], \"BER-ST\": [\"steglitz\", \"zehlendorf\"], \"POT-01\": [\"potsdam\", \"babelsberg\"], \"HAM-01\": [\"hamburg\", \"eimsbüttel\", \"eimsbuettel\"], \"LEI-01\": [\"leipzig\"], \"MUC-01\": [\"münchen\", \"muenchen\", \"munich\", \"schwabing\"], \"CGN-01\": [\"köln\", \"koeln\", \"cologne\", \"ehrenfeld\"]};\nconst DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nconst rows = n => $(n).all().flatMap(i => i.json.rows ?? [i.json]);  // Sheets rows or the Apps Script {rows: [...]}\nconst today = new Date().toISOString().slice(0, 10);\nconst allSlots = rows('Get free slots');\nconst slots = allSlots.filter(s => String(s.date) >= today);  // past days are not bookable\nconst load = {};\nfor (const r of rows('Get weekday load')) load[`${r.salon_id}|${r.weekday}`] = Number(r.booked_pct);\n// salon: from the customer record (WhatsApp number -> salon) or from words in the message\nlet salon = String(body.salon_id ?? '');\nif (!salon) {\n  const t = message.toLowerCase();\n  for (const [sid, words] of Object.entries(SALON_WORDS)) { if (words.some(w => t.includes(w))) { salon = sid; break; } }\n}\n// error path: problems we can see before calling the AI\nconst words = message.split(/\\s+/).filter(Boolean);\nconst input_problem = message.length === 0 ? 'empty message'\n  : (words.length < 2 && message.length < 12) ? 'message too short to understand'\n  : allSlots.length === 0 ? 'free-slot calendar not reachable' : '';\nconst L = s => load[`${salon}|${s.weekday}`] ?? 100;\nconst ranked = slots.filter(s => s.salon_id === salon)\n  .sort((a, b) => L(a) - L(b) || a.date.localeCompare(b.date) || a.start.localeCompare(b.start));\nconst avg = DAYS.reduce((t, d) => t + (load[`${salon}|${d}`] ?? 0), 0) / DAYS.length;\nconst section = !salon\n  ? 'Free slots: salon not known yet, so no slots are listed. Ask which salon the customer prefers.\\n'\n  : `Free slots at ${salon}, QUIETEST DAYS FIRST:\\n` + ranked.map(s =>\n      `${s.salon_id} ${s.date} ${s.start} | ${s.weekday} | up to size ${s.max_dog_size} | ${L(s) < avg ? 'quiet day' : 'busy day'} (${Math.round(L(s))}% booked)`\n    ).join('\\n') + '\\n';\nreturn [{ json: {\n  message_id: body.message_id ?? `web-${Date.now()}`,\n  channel: body.channel ?? 'website_form',\n  salon_hint: salon,\n  received_at: new Date().toISOString(),\n  message,\n  contact: String(body.contact ?? body.customer_phone ?? ''),\n  customer_name: String(body.customer_name ?? ''),\n  form: body.form ?? null,  // landing page: dog, breed, size, service and the slot the customer picked\n  is_empty: message.length === 0,\n  input_problem,\n  system_prompt: \"You are the booking assistant of Fellwerk, a chain of 10 dog grooming\\nsalons in Germany (head office Berlin). Opening hours: Tue-Sat 9:00-18:00. Today is Mon 30 Nov 2026.\\n\\nRead ONE customer message and return ONLY a JSON object with these keys:\\n- category: one of ['booking_request', 'price_question', 'reschedule_cancel', 'availability_question', 'breed_coat_question', 'complaint', 'other']\\n    booking_request = wants an appointment (also a first visit or puppy intro)\\n    availability_question = asks whether / when something is free, or about opening days\\n    reschedule_cancel = wants to cancel or move an existing appointment\\n    breed_coat_question = asks how we handle a coat, breed, behaviour (e.g. anxious dog) or a skin issue\\n    complaint = unhappy with a visit, an injury during grooming, or a bill\\n    other = everything else (gift cards, jobs, \\\"is my booking confirmed?\\\")\\n- breed: dog breed if mentioned, else \\\"\\\"\\n- dog_size: \\\"S\\\", \\\"M\\\" or \\\"L\\\" if you can tell from the breed or text, else \\\"\\\"\\n- dog_name: the dog's name if mentioned, else \\\"\\\"\\n- salon_id: salon id if the customer names a salon, district or city, else \\\"\\\"\\n- language: \\\"de\\\", \\\"en\\\" or \\\"other\\\" (language of the customer)\\n- requested_day: for booking/availability/reschedule: the weekday wanted (\\\"Tue\\\"..\\\"Sat\\\"),\\n  or \\\"flexible\\\" if any day works or no day is named; else \\\"\\\"\\n- proposed_slots: up to 3 slots copied EXACTLY from the free-slot list (format \\\"SALON_ID YYYY-MM-DD HH:MM\\\"),\\n  only for booking/availability/reschedule requests where slots are listed; else []\\n- cancelled_date, cancelled_time: for a cancellation or move, the date (YYYY-MM-DD) and time (HH:MM)\\n  of the appointment that is given up, if the customer says it (e.g. \\\"tomorrow 9am\\\" = 2026-12-01, 09:00); else \\\"\\\"\\n- upsell: one add-on from the price list that fits the dog (e.g. de-shedding for double coats like\\n  Golden Retriever, Husky, Aussie, Samoyed; nail trim & paws as a small extra), or \\\"\\\" if nothing fits\\n  or the message is a complaint or cancellation\\n- needs_human: true if it is a complaint, a skin/injury/health issue, a heavily matted coat, an anxious\\n  or aggressive dog (so the manager plans extra time), a billing question, or you are unsure\\n- draft_reply: a short, friendly reply in the customer's language, signed \\\"Ihr Fellwerk-Team\\\"\\n  (German) or \\\"Your Fellwerk team\\\" (English)\\n\\nRules:\\n1. Only use prices from the price list. Say \\\"ab\\\"/\\\"from\\\": the final price depends on coat condition.\\n2. Only offer times from the free-slot list. Never invent a time. If slots are listed, never say there are none.\\n3. Never say a booking is confirmed or a cancellation is done. Say: \\\"Sag uns kurz, welcher Termin passt,\\n   wir bestaetigen ihn dann\\\" / \\\"Tell us which slot suits you and we'll confirm it\\\". For a cancellation:\\n   \\\"Danke fuer die Info, wir kuemmern uns darum und melden uns\\\" / \\\"Thanks, we'll take care of it and get back to you\\\".\\n4. Staffing: if the customer is flexible, propose the FIRST slots of the list (quietest days, usually Tue/Wed)\\n   and do not offer Saturday. If the customer names a day, offer that day.\\n5. Vet: mention a vet ONLY if the message describes a skin problem, a wound/injury or a sick dog.\\n   Matted coats, anxious or rescue dogs, puppies and first grooms are groomer work: say our groomers take\\n   extra time and go calmly (a short first visit is possible), and do NOT mention a vet.\\n6. Mention the upsell in one short, optional sentence. Never push it.\\n7. If the salon is unclear, ask which salon the customer prefers (and propose no slots).\\n8. Do not ask for personal data beyond name, dog's name and preferred time.\\n\\nPrice list:\\nservice | size | price EUR | minutes\\nFull groom (bath + cut) | S | 65 | 90\\nFull groom (bath + cut) | M | 85 | 120\\nFull groom (bath + cut) | L | 110 | 150\\nBath & brush | S | 45 | 60\\nBath & brush | M | 55 | 75\\nBath & brush | L | 70 | 90\\nHand stripping | S | 80 | 105\\nHand stripping | M | 100 | 135\\nHand stripping | L | 125 | 165\\nDe-shedding treatment | S | 50 | 60\\nDe-shedding treatment | M | 65 | 75\\nDe-shedding treatment | L | 80 | 95\\nPuppy intro | S | 40 | 45\\nPuppy intro | M | 40 | 45\\nPuppy intro | L | 45 | 50\\nNail trim & paws | S | 15 | 15\\nNail trim & paws | M | 15 | 15\\nNail trim & paws | L | 18 | 20\\n\\nSalons:\\nBER-PB: Fellwerk Prenzlauer Berg (Berlin, Pankow)\\nBER-FH: Fellwerk Friedrichshain (Berlin, Friedrichshain-Kreuzberg)\\nBER-KB: Fellwerk Kreuzberg (Berlin, Friedrichshain-Kreuzberg)\\nBER-CH: Fellwerk Charlottenburg (Berlin, Charlottenburg-Wilmersdorf)\\nBER-ST: Fellwerk Steglitz (Berlin, Steglitz-Zehlendorf)\\nPOT-01: Fellwerk Potsdam (Potsdam, Babelsberg)\\nHAM-01: Fellwerk Hamburg Eimsbuettel (Hamburg, Eimsbuettel)\\nLEI-01: Fellwerk Leipzig (Leipzig, Suedvorstadt)\\nMUC-01: Fellwerk Muenchen Schwabing (Muenchen, Schwabing)\\nCGN-01: Fellwerk Koeln Ehrenfeld (Koeln, Ehrenfeld)\\n\\n\" + section,\n  slot_weekday: Object.fromEntries(slots.map(s => [`${s.salon_id} ${s.date} ${s.start}`, s.weekday])),\n  salon_slot_count: ranked.length,\n  load,\n}}];",
         "mode": "runOnceForAllItems"
       },
       "id": "af90d043-e335-5531-95e9-59c40dfc5e9e",
@@ -59,7 +106,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
+        880,
         300
       ]
     },
@@ -69,12 +116,12 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "strict"
+            "typeValidation": "loose"
           },
           "conditions": [
             {
-              "id": "0d70cf86-18ec-4bc1-a851-f8e72d094c87",
-              "leftValue": "={{ $json.is_empty }}",
+              "id": "4235667e-b37f-5633-b3b9-f8571c90bdd8",
+              "leftValue": "={{ Boolean($json.input_problem) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -87,12 +134,12 @@
         },
         "options": {}
       },
-      "id": "6cf8ab91-53a8-51ea-b461-ea64e5405507",
-      "name": "Empty message?",
+      "id": "98ff2cc0-5aac-52e3-a1b4-24663dff2d42",
+      "name": "Input problem?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        660,
+        1100,
         300
       ]
     },
@@ -114,43 +161,48 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        900,
+        1340,
         400
       ],
       "onError": "continueErrorOutput",
       "retryOnFail": true,
-      "maxTries": 2,
-      "credentials": {
-        "openAiApi": {
-          "id": "REPLACE",
-          "name": "OpenAI account"
-        }
-      }
+      "maxTries": 2
     },
     {
       "parameters": {
-        "jsCode": "// Parse the AI answer and run simple safety checks (no AI grading AI).\nconst CATEGORIES = [\"booking_request\", \"price_question\", \"reschedule_cancel\", \"availability_question\", \"breed_coat_question\", \"complaint\", \"other\"];\nconst VALID_PRICES = [15, 18, 40, 45, 50, 55, 65, 70, 80, 85, 100, 110, 125];\nconst input = $('Prepare message').item.json;\nlet out;\ntry {\n  out = JSON.parse($json.choices[0].message.content);\n} catch (e) {\n  out = { category: 'other', needs_human: true, draft_reply: '', error: 'AI answer was not valid JSON' };\n}\nconst reasons = [];\nif (!CATEGORIES.includes(out.category)) { out.category = 'other'; reasons.push('unknown category'); }\nconst amounts = [...String(out.draft_reply ?? '').matchAll(/(\\d{2,3})\\s?(?:€|EUR|Euro)/g)].map(m => Number(m[1]));\nconst invented = amounts.filter(a => !VALID_PRICES.includes(a));\nif (invented.length) reasons.push(`price not on list: ${invented.join(', ')}`);\nif (out.needs_human) reasons.push('AI flagged for a person');\nconst slots = Array.isArray(out.proposed_slots) ? out.proposed_slots : [];\nconst fakeSlots = slots.filter(s => !input.free_slots.includes(s));\nif (fakeSlots.length) reasons.push(`slot not in calendar: ${fakeSlots.join(', ')}`);\nreturn [{ json: {\n  message_id: input.message_id,\n  received_at: input.received_at,\n  channel: input.channel,\n  message: input.message,\n  category: out.category,\n  breed: out.breed ?? '',\n  dog_size: out.dog_size ?? '',\n  salon_id: out.salon_id || input.salon_hint,\n  language: out.language ?? '',\n  proposed_slots: slots.join('; '),\n  upsell: out.upsell ?? '',\n  draft_reply: out.draft_reply ?? '',\n  needs_human: reasons.length > 0,\n  check_notes: reasons.join('; '),\n  status: 'DRAFT - staff must review before sending',\n  model: $json.model ?? '',\n  tokens_in: $json.usage?.prompt_tokens ?? 0,\n  tokens_out: $json.usage?.completion_tokens ?? 0,\n}}];"
+        "jsCode": "// Parse the AI answer, then deterministic rules (no AI grading AI):\n// safety checks (M2), quietest-day-first for flexible customers (M3), freed slot -> waitlist offer (M1).\nconst CATEGORIES = [\"booking_request\", \"price_question\", \"reschedule_cancel\", \"availability_question\", \"breed_coat_question\", \"complaint\", \"other\"];\nconst VALID_PRICES = [15, 18, 40, 45, 50, 55, 65, 70, 80, 85, 100, 110, 125];\nconst SALON_NAMES = {\"BER-PB\": \"Fellwerk Prenzlauer Berg\", \"BER-FH\": \"Fellwerk Friedrichshain\", \"BER-KB\": \"Fellwerk Kreuzberg\", \"BER-CH\": \"Fellwerk Charlottenburg\", \"BER-ST\": \"Fellwerk Steglitz\", \"POT-01\": \"Fellwerk Potsdam\", \"HAM-01\": \"Fellwerk Hamburg Eimsbuettel\", \"LEI-01\": \"Fellwerk Leipzig\", \"MUC-01\": \"Fellwerk Muenchen Schwabing\", \"CGN-01\": \"Fellwerk Koeln Ehrenfeld\"};\nconst CONFIRM = new RegExp(\"(ist|wurde|sind|wurden) (jetzt |nun )?(best\\u00e4tigt|gebucht|storniert|abgesagt)|haben (ihn |den termin |ihren termin )?(storniert|gebucht|abgesagt)|(has|have) been (cancel+ed|booked|confirmed)|is (now )?(cancel+ed|booked|confirmed)|you('re| are) booked\", 'i');\nconst NO_SLOTS = new RegExp(\"keine (freien )?(termine|plätze)|nichts (mehr )?frei|ausgebucht|no (free )?(slots|appointments)|fully booked\", 'i');\nconst VET = new RegExp(\"tierarzt|tierärzt|vet\\\\b|veterinar\", 'i');\nconst HEALTH = new RegExp(\"haut|rote stellen|kratz|wunde|verletz|krank|entzünd|blut|ekzem|skin|rash|wound|injur|sick|ill\\\\b|itch|bleed\", 'i');\nconst input = $('Prepare message').item.json;\nlet out;\ntry { out = JSON.parse($json.choices[0].message.content); }\ncatch (e) { out = { category: 'other', needs_human: true, draft_reply: '', error: 'AI answer was not valid JSON' }; }\nconst notes = [];\nif (!CATEGORIES.includes(out.category)) { out.category = 'other'; notes.push('unknown category'); }\nconst salon = out.salon_id || input.salon_hint;\nlet reply = String(out.draft_reply ?? '');\nconst amounts = [...reply.matchAll(/(\\d{2,3})\\s?(?:€|EUR|Euro)/g)].map(m => Number(m[1]));\nconst invented = amounts.filter(a => !VALID_PRICES.includes(a));\nif (invented.length) notes.push(`price not on list: ${invented.join(', ')}`);\nlet slots = Array.isArray(out.proposed_slots) ? out.proposed_slots.map(String) : [];\nconst fake = slots.filter(s => !(s in input.slot_weekday));\nif (fake.length) notes.push(`slot not in calendar: ${fake.join(', ')}`);\n// M3: a flexible customer always sees the quietest day first, whatever order the AI chose\nif (out.requested_day === 'flexible' && slots.length) {\n  const L = s => input.load[`${salon}|${input.slot_weekday[s] ?? 'Sat'}`] ?? 100;\n  slots = [...slots].sort((a, b) => L(a) - L(b) || a.localeCompare(b));\n}\n// The draft must show the proposed times. If the AI only wrote \"tell us which slot suits you\" without the\n// times, add them (real slots from the calendar, already in quiet-day order) before that sentence.\nconst DE = { Tue: 'Di', Wed: 'Mi', Thu: 'Do', Fri: 'Fr', Sat: 'Sa' };\nconst realSlots = slots.filter(x => x in input.slot_weekday);\nif (realSlots.length && !realSlots.some(x => reply.includes(x.split(' ')[2]))) {\n  const de = (out.language || '') === 'de' || /Fellwerk-Team/.test(reply);\n  const list = realSlots.map(x => {\n    const [, d, t] = x.split(' '), wd = input.slot_weekday[x];\n    return de ? `${DE[wd]} ${d.slice(8)}.${d.slice(5, 7)}. um ${t}` : `${wd} ${Number(d.slice(8))} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(d.slice(5, 7)) - 1]} at ${t}`;\n  }).join(', ');\n  const line = de ? `Freie Termine: ${list}. ` : `Free slots: ${list}. `;\n  const at = reply.search(/Sag uns kurz|Tell us which|Ihr Fellwerk-Team|Your Fellwerk team/);\n  reply = at >= 0 ? reply.slice(0, at) + line + reply.slice(at) : reply + ' ' + line;\n}\n// Landing page: the customer already picked a real free slot and the page already told them we got the request.\n// So the slot is booked right away (branch \"Book the slot?\") and the draft is the CONFIRMATION the front desk sends.\nconst form = input.form || {};\nconst picked = String(form.preferred_slot ?? '');\nlet confirmation = false;  // true = a booking confirmation the front desk sends after booking the slot\nif (input.channel === 'landing_page' && picked && !picked.startsWith('any')) {\n  if (picked in input.slot_weekday) {\n    const [, date, time] = picked.split(' ');\n    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n    const when = `${input.slot_weekday[picked]} ${Number(date.slice(8))} ${MON[Number(date.slice(5, 7)) - 1]} at ${time}`;\n    slots = [picked];\n    out.requested_day = input.slot_weekday[picked];\n    out.category = 'booking_request';\n    out.language = 'en';\n    reply = `Hi ${input.customer_name || 'there'}, you're booked: ${form.service || 'a groom'} for ` +\n      `${form.dog_name || 'your dog'} at ${SALON_NAMES[salon] || 'Fellwerk'} on ${when}. See you then! ` +\n      `If you need to change it, just reply to this message. Your Fellwerk team`;\n    confirmation = true;\n  } else {\n    notes.push(`picked slot no longer free: ${picked}`);\n  }\n}\nif (!confirmation && CONFIRM.test(reply)) notes.push('draft says booked/confirmed/cancelled');\nif (NO_SLOTS.test(reply) && input.salon_slot_count > 0) notes.push('draft says no slots, calendar has some');\nif (VET.test(reply) && !HEALTH.test(input.message)) notes.push('vet mentioned without a health reason');\nif (out.needs_human) notes.push('AI flagged for a person');\n// error path: a booking request without the key facts -> logged; the draft must ask for them\nconst missing = [];\nif (out.category === 'booking_request') {\n  if (!salon) missing.push('salon');\n  if (!out.breed && !out.dog_size) missing.push('dog breed or size');\n}\nif (missing.length && !reply.includes('?')) notes.push('draft does not ask for the missing info');\n// M1: a cancellation with a known time frees the slot -> first matching waitlist customer (oldest first)\nlet freed = '', wl = { status: '', waitlist_id: '', customer: '', dog: '', offer_draft: '' };\nif (out.category === 'reschedule_cancel' && out.cancelled_date && out.cancelled_time) {\n  freed = `${salon || '?'} ${out.cancelled_date} ${out.cancelled_time}`;\n  const wd = new Date(out.cancelled_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });\n  if (!salon) {\n    wl.status = 'FREED - front desk finds the booking, then offers it to the waitlist';\n  } else {\n    const w = $('Get waitlist').all().flatMap(i => i.json.rows ?? [i.json])\n      .filter(w => w.salon_id === salon && (w.preferred_days === 'any' || String(w.preferred_days).includes(wd)))\n      .sort((a, b) => String(a.added_at).localeCompare(String(b.added_at)))[0];\n    if (!w) wl.status = 'FREED - nobody on the waitlist fits, offer to customers due for a cut';\n    else wl = {\n      status: 'OFFER DRAFT - send after the cancellation is confirmed', waitlist_id: w.waitlist_id,\n      customer: w.customer_first_name, dog: w.dog_name,\n      offer_draft: w.language === 'de'\n        ? `Hallo ${w.customer_first_name}, bei Fellwerk ist ${wd} ${out.cancelled_date} um ${out.cancelled_time} ein Termin frei geworden. Moechtest du ihn fuer ${w.dog_name}? Antworte einfach mit JA, wir bestaetigen ihn dann. Ihr Fellwerk-Team`\n        : `Hi ${w.customer_first_name}, a slot just opened up at Fellwerk: ${wd} ${out.cancelled_date} at ${out.cancelled_time}. Would you like it for ${w.dog_name}? Just reply YES and we'll confirm it. Your Fellwerk team`,\n    };\n  }\n}\nreturn [{ json: {\n  message_id: input.message_id,\n  received_at: input.received_at,\n  channel: input.channel,\n  message: input.message,\n  contact: input.contact,\n  category: out.category,\n  breed: out.breed ?? '',\n  dog_size: out.dog_size ?? '',\n  dog_name: out.dog_name ?? '',\n  salon_id: salon,\n  language: out.language ?? '',\n  requested_day: out.requested_day ?? '',\n  proposed_slots: slots.join('; '),\n  upsell: out.upsell ?? '',\n  draft_reply: reply,\n  freed_slot: freed,\n  waitlist_status: wl.status,\n  waitlist_id: wl.waitlist_id,\n  waitlist_customer: wl.customer,\n  waitlist_dog: wl.dog,\n  waitlist_offer_draft: wl.offer_draft,\n  needs_human: notes.length > 0,\n  check_notes: notes.join('; '),\n  missing_info: missing.join(', '),\n  error_type: missing.length ? 'missing_info' : '',\n  status: confirmation ? 'CONFIRMATION DRAFT - slot booked (bookings tab), front desk sends this' : 'DRAFT - staff must review before sending',\n  model: $json.model ?? '',\n  tokens_in: $json.usage?.prompt_tokens ?? 0,\n  tokens_out: $json.usage?.completion_tokens ?? 0,\n}}];"
       },
-      "id": "aff1dc0a-bd88-52b8-ad9e-485fdb124382",
-      "name": "Parse + safety checks",
+      "id": "071b2580-ae9f-52c9-af0a-306e4a39bc01",
+      "name": "Parse + checks + staffing + waitlist",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1140,
+        1580,
         340
       ]
     },
     {
       "parameters": {
-        "jsCode": "// OpenAI failed, key missing or message empty: never lose the message.\nconst input = $('Prepare message').item.json;\nreturn [{ json: {\n  message_id: input.message_id, received_at: input.received_at, channel: input.channel,\n  message: input.message, category: 'unsorted', breed: '', dog_size: '', salon_id: input.salon_hint,\n  language: '', proposed_slots: '', upsell: '', draft_reply: '', needs_human: true,\n  check_notes: input.is_empty ? 'empty message' : 'AI step failed, handle manually',\n  status: 'MANUAL - no AI draft', model: '', tokens_in: 0, tokens_out: 0,\n}}];"
+        "jsCode": "// Error path: OpenAI failed, key missing, or the message can't be handled (empty, too short, no calendar).\n// Never lose the message: it goes to the drafts queue AND the error_log tab, and the manager is alerted.\n// A landing-page booking with a picked free slot needs no AI: it is still booked and confirmed from the form.\nconst SALON_NAMES = {\"BER-PB\": \"Fellwerk Prenzlauer Berg\", \"BER-FH\": \"Fellwerk Friedrichshain\", \"BER-KB\": \"Fellwerk Kreuzberg\", \"BER-CH\": \"Fellwerk Charlottenburg\", \"BER-ST\": \"Fellwerk Steglitz\", \"POT-01\": \"Fellwerk Potsdam\", \"HAM-01\": \"Fellwerk Hamburg Eimsbuettel\", \"LEI-01\": \"Fellwerk Leipzig\", \"MUC-01\": \"Fellwerk Muenchen Schwabing\", \"CGN-01\": \"Fellwerk Koeln Ehrenfeld\"};\nconst input = $('Prepare message').item.json;\nconst form = input.form || {};\nconst picked = String(form.preferred_slot ?? '');\nconst web = input.channel === 'landing_page' && picked in (input.slot_weekday || {});\nlet reply = '', day = '';\nif (web) {\n  const [, date, time] = picked.split(' ');\n  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n  day = input.slot_weekday[picked];\n  reply = `Hi ${input.customer_name || 'there'}, you're booked: ${form.service || 'a groom'} for ` +\n    `${form.dog_name || 'your dog'} at ${SALON_NAMES[input.salon_hint] || 'Fellwerk'} on ${day} ${Number(date.slice(8))} ` +\n    `${MON[Number(date.slice(5, 7)) - 1]} at ${time}. See you then! If you need to change it, just reply to this message. Your Fellwerk team`;\n}\nreturn [{ json: {\n  message_id: input.message_id, received_at: input.received_at, channel: input.channel,\n  message: input.message, contact: input.contact, category: web ? 'booking_request' : 'unsorted',\n  breed: form.breed || '', dog_size: form.dog_size || '', dog_name: form.dog_name || '', salon_id: input.salon_hint,\n  language: web ? 'en' : '', requested_day: day, proposed_slots: web ? picked : '', upsell: '', draft_reply: reply,\n  freed_slot: '', waitlist_status: '', waitlist_id: '', waitlist_customer: '', waitlist_dog: '', waitlist_offer_draft: '',\n  needs_human: true, check_notes: input.input_problem || (web ? 'AI step failed; booked from the form (no add-on suggested)' : 'AI step failed, handle manually'),\n  missing_info: '', error_type: input.input_problem ? 'input_problem' : 'ai_failed',\n  status: web ? 'CONFIRMATION DRAFT - slot booked (bookings tab), front desk sends this' : 'MANUAL - no AI draft',\n  model: '', tokens_in: 0, tokens_out: 0,\n}}];"
       },
       "id": "824f1399-0212-5d4e-a84a-083347d2a307",
       "name": "Fallback: manual handling",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1140,
+        1580,
         560
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d5be50be-b5f3-5b7a-9631-c7ec07b0786e",
+      "name": "Draft ready",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        400
       ]
     },
     {
@@ -159,7 +211,7 @@
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_SHEET_ID/edit"
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
         },
         "sheetName": {
           "__rl": true,
@@ -179,15 +231,9 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1380,
+        1960,
         400
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "REPLACE",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -199,8 +245,85 @@
           },
           "conditions": [
             {
-              "id": "5f512211-d48a-4de2-8413-e38afce85d5b",
-              "leftValue": "={{ $json.needs_human }}",
+              "id": "d818b6b3-ba7f-5674-92c7-127619991d8b",
+              "leftValue": "={{ Boolean($('Draft ready').item.json.freed_slot) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "aead5005-3f65-54c4-b436-8d016328c8be",
+      "name": "Slot freed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// M1: one row for the 'waitlist_offers' tab. The front desk confirms the cancellation, then sends the offer.\nconst d = $('Draft ready').item.json;\nreturn { json: {\n  created_at: d.received_at, from_message_id: d.message_id, freed_slot: d.freed_slot,\n  waitlist_id: d.waitlist_id, customer: d.waitlist_customer, dog: d.waitlist_dog,\n  offer_draft: d.waitlist_offer_draft, status: d.waitlist_status,\n}};",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "0f7ba8ef-1701-5540-b92a-642a7e608141",
+      "name": "Waitlist offer row (M1)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "waitlist_offers"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "769a0f81-1b8f-50c2-a354-573e9e587d79",
+      "name": "Save waitlist offer",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2540,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "134c72a9-7288-5109-8530-a355a57b706b",
+              "leftValue": "={{ $('Draft ready').item.json.needs_human }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -218,16 +341,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1620,
-        400
+        2060,
+        500
       ]
     },
     {
       "parameters": {
         "sendTo": "salon-manager@example.com",
-        "subject": "=Fellwerk: message needs a person ({{ $json.category }}, {{ $json.salon_id || 'salon unknown' }})",
+        "subject": "=Fellwerk: message needs a person ({{ $('Draft ready').item.json.category }}, {{ $('Draft ready').item.json.salon_id || 'salon unknown' }})",
         "emailType": "text",
-        "message": "=Customer message:\n{{ $json.message }}\n\nWhy flagged: {{ $json.check_notes }}\n\nAI draft (not sent):\n{{ $json.draft_reply }}",
+        "message": "=Customer message:\n{{ $('Draft ready').item.json.message }}\n\nWhy flagged: {{ $('Draft ready').item.json.check_notes }}\n\nAI draft (not sent):\n{{ $('Draft ready').item.json.draft_reply }}\n\nFreed slot: {{ $('Draft ready').item.json.freed_slot || '-' }}",
         "options": {}
       },
       "id": "cb5a52e0-3c75-5ca6-a5f2-5d94512bb87f",
@@ -235,20 +358,14 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1860,
-        300
-      ],
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "REPLACE",
-          "name": "Gmail account"
-        }
-      }
+        2300,
+        420
+      ]
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ category: $json.category, salon_id: $json.salon_id, proposed_slots: $json.proposed_slots, upsell: $json.upsell, needs_human: $json.needs_human, check_notes: $json.check_notes, status: $json.status, draft_reply: $json.draft_reply }) }}",
+        "responseBody": "={{ JSON.stringify((({ category, salon_id, requested_day, proposed_slots, upsell, freed_slot, waitlist_status, waitlist_id, needs_human, check_notes, missing_info, error_type, status, draft_reply }) => ({ category, salon_id, requested_day, proposed_slots, upsell, freed_slot, waitlist_status, waitlist_id, needs_human, check_notes, missing_info, error_type, status, draft_reply }))($('Draft ready').item.json)) }}",
         "options": {}
       },
       "id": "8a5b536e-4674-505d-928b-94fbcac1b159",
@@ -256,15 +373,952 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1860,
-        520
+        2300,
+        620
       ]
     },
     {
       "parameters": {
-        "content": "## Fellwerk AI booking assistant (Round 1 POC, Module 2)\nA customer message comes in → free slots are read from the calendar → the AI sorts the message, proposes real free slots + one fitting add-on and drafts a reply → saved to a sheet → front desk confirms and sends.\n**Pilot: nothing is sent or booked automatically.**\nComplaints, health questions, invented prices and AI errors go to the salon manager.",
-        "height": 220,
-        "width": 520
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "e02fb20e-3d56-5d86-b9e1-6b666506adf7",
+      "name": "Every Monday 7:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "recent_demand"
+        },
+        "options": {}
+      },
+      "id": "5d96a0a3-14d3-5790-8896-c7cf0b98c0ab",
+      "name": "Get recent demand",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        900
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// M3 Smart staffing: weekly shift suggestion per salon from our own bookings (same rule as scripts/staffing_plan.py).\n// Keep each salon's paid hours, spread them by demand (whole hours, min 7.5 h, max tables x 10 h a day).\n// Managers build the final rota; this is a suggestion only.\nconst DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nconst H_FTE = 7.5, H_TABLE_MAX = 10, TARGET = 0.85;\nconst R = x => Math.floor(x + 0.5);\nconst rows = $input.all().flatMap(i => i.json.rows ?? [i.json]);\nconst bySalon = {};\nfor (const r of rows) (bySalon[r.salon_id] ??= []).push(r);\nconst monday = new Date(); monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));\nconst weekOf = monday.toISOString().slice(0, 10);\nconst out = [], lines = [];\nfor (const sid of Object.keys(bySalon).sort()) {\n  const rs = bySalon[sid];\n  const fte = Number(rs[0].groomers_fte), tables = Number(rs[0].grooming_tables);\n  const now = fte * H_FTE, weekly = now * DAYS.length, lo = H_FTE, hi = tables * H_TABLE_MAX;\n  const demand = Object.fromEntries(DAYS.map(d => [d, Number((rs.find(r => r.weekday === d) || {}).booked_hours || 0)]));\n  const fixed = {}; let share;\n  while (true) {\n    const free = DAYS.filter(d => !(d in fixed));\n    const left = weekly - Object.values(fixed).reduce((a, b) => a + b, 0);\n    const tot = free.reduce((a, d) => a + demand[d], 0) || 1;\n    share = Object.fromEntries(free.map(d => [d, left * demand[d] / tot]));\n    const clip = Object.entries(share).filter(([, v]) => v < lo || v > hi);\n    if (!clip.length) break;\n    for (const [d, v] of clip) fixed[d] = Math.min(Math.max(v, lo), hi);\n  }\n  share = { ...fixed, ...share };\n  const change = Object.fromEntries(DAYS.map(d => [d, Math.round(share[d] - now)]));\n  const gap = -DAYS.reduce((a, d) => a + change[d], 0);\n  if (gap) {\n    const pick = gap > 0 ? DAYS.reduce((m, d) => demand[d] > demand[m] ? d : m) : DAYS.reduce((m, d) => demand[d] < demand[m] ? d : m);\n    change[pick] += gap;\n  }\n  const give = DAYS.filter(d => change[d] < 0).map(d => [d, -change[d]]).sort((a, b) => b[1] - a[1]);\n  const take = DAYS.filter(d => change[d] > 0).map(d => [d, change[d]]).sort((a, b) => b[1] - a[1]);\n  const moves = [];\n  for (const t of take) while (t[1] > 0.05 && give.length) {\n    const g = give[0], h = Math.min(g[1], t[1]);\n    moves.push(`${h} h ${g[0]} -> ${t[0]}`); g[1] -= h; t[1] -= h;\n    if (g[1] <= 0.05) give.shift();\n  }\n  const floater = Math.max(0, R(DAYS.reduce((a, d) => a + demand[d], 0) / TARGET - weekly));\n  const movesText = moves.join('; ') || 'no change';\n  lines.push(`${sid}: ${movesText}` + (floater ? ` | floater groomer +${floater} h/week` : ''));\n  for (const d of DAYS) out.push({\n    week_of: weekOf, salon_id: sid, weekday: d, booked_hours: demand[d], current_hours: now,\n    suggested_hours: now + change[d], change_hours: change[d],\n    busy_now_pct: R(100 * demand[d] / now), busy_after_pct: R(100 * demand[d] / (now + change[d])),\n    moves: movesText, floater_needed_hours: floater, status: 'SUGGESTION - salon manager decides',\n  });\n}\nconst email = `Fellwerk staffing suggestion for the week of ${weekOf} (based on the last 8 weeks of bookings).\\n` +\n  `Same paid hours per salon, moved to the days customers book. Managers decide; works council rules apply.\\n\\n` + lines.join(\"\\n\");\nreturn out.map(o => ({ json: { ...o, email_body: email } }));",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "b397f910-e767-5876-bf0c-761df863c572",
+      "name": "Staffing plan (M3)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "staffing_plan"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "53b48c6d-13ad-5ece-a9cc-96d9bd19f7d4",
+      "name": "Save staffing plan",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1340,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "salon-manager@example.com",
+        "subject": "=Fellwerk staffing suggestion, week of {{ $json.week_of }}",
+        "emailType": "text",
+        "message": "={{ $json.email_body }}",
+        "options": {}
+      },
+      "id": "da941c21-c9eb-5079-9902-3e4812e836a8",
+      "name": "Email staffing plan",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        1000
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "56df42a5-6726-5cc7-ad05-650d7347ad15",
+              "leftValue": "={{ Boolean($('Draft ready').item.json.error_type) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "12ed8046-5ddc-5771-b2ad-eecd143267bd",
+      "name": "Error or missing info?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Error path: one row for the 'error_log' tab, so nothing gets lost and the team sees why.\nconst d = $('Draft ready').item.json;\nconst what = {\n  missing_info: 'AI draft asks the customer for: ' + d.missing_info + ' (front desk checks before sending)',\n  input_problem: 'No AI call. Front desk asks the customer what they need',\n  ai_failed: 'No AI draft. Front desk answers by hand; check the OpenAI key / status',\n}[d.error_type] ?? 'Front desk checks';\nreturn { json: {\n  logged_at: d.received_at, message_id: d.message_id, channel: d.channel, error_type: d.error_type,\n  details: d.error_type === 'missing_info' ? 'missing: ' + d.missing_info : d.check_notes,\n  message: d.message, contact: d.contact, what_happens: what,\n}};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "bc494535-b9ab-5cf6-80ef-f09fe4d1bcb0",
+      "name": "Error log row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "error_log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "568e0bd6-9546-5cf2-81ce-125660d4331c",
+      "name": "Save to error log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2600,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "employees"
+        },
+        "options": {}
+      },
+      "id": "be2fcfbe-ec60-54e0-ac26-56a06fee01c2",
+      "name": "Get employees",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        1000
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// M3 rota by name (weekly): turn the staffing plan into who works which day. Same rule as rota_salon() in\n// scripts/staffing_plan.py. 1) head count per day in proportion to the suggested hours (at least the\n// full-timers, at most one groomer per table); 2) busiest day first, shifts go to whoever has the most days\n// left (part-timers never on their 'never_works' day; ties: a large-dog groomer if the day has none yet);\n// 3) hours each = suggested hours / head count; 4) floater hours = open shift on the days with most bookings.\nconst DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nconst rows = n => $(n).all().flatMap(i => i.json.rows ?? [i.json]);\nconst plan = $('Staffing plan (M3)').all().map(i => i.json);\nconst emps = rows('Get employees');\nconst tables = {};\nfor (const r of rows('Get recent demand')) tables[r.salon_id] = Number(r.grooming_tables);\nconst weekOf = plan[0].week_of;\nconst idn = e => Number(String(e.employee_id).slice(1));\nconst out = [], lines = [];\nfor (const sid of [...new Set(plan.map(p => p.salon_id))].sort()) {\n  const pl = plan.filter(p => p.salon_id === sid);\n  const emp = emps.filter(e => e.salon_id === sid);\n  const H = Object.fromEntries(pl.map(p => [p.weekday, Number(p.suggested_hours)]));\n  const demand = Object.fromEntries(pl.map(p => [p.weekday, Number(p.booked_hours)]));\n  const floater = Number(pl[0].floater_needed_hours);\n  const P = emp.reduce((a, e) => a + Number(e.days_per_week), 0);\n  const lo = Math.max(1, emp.filter(e => Number(e.days_per_week) === 5).length);\n  const hi = Math.min(tables[sid], emp.length);\n  const sumH = DAYS.reduce((a, d) => a + H[d], 0);\n  const ideal = Object.fromEntries(DAYS.map(d => [d, P * H[d] / sumH]));\n  const heads = Object.fromEntries(DAYS.map(d => [d, Math.min(Math.max(Math.floor(ideal[d]), lo), hi)]));\n  const total = () => DAYS.reduce((a, d) => a + heads[d], 0);\n  while (total() < P) {\n    const cand = DAYS.filter(d => heads[d] < hi);\n    if (!cand.length) break;\n    const d = cand.reduce((m, d) => (ideal[d] - heads[d] > ideal[m] - heads[m] || (ideal[d] - heads[d] === ideal[m] - heads[m] && H[d] > H[m])) ? d : m);\n    heads[d] += 1;\n  }\n  while (total() > P) {\n    const cand = DAYS.filter(d => heads[d] > lo);\n    const d = cand.reduce((m, d) => (ideal[d] - heads[d] < ideal[m] - heads[m] || (ideal[d] - heads[d] === ideal[m] - heads[m] && -H[d] < -H[m])) ? d : m);\n    heads[d] -= 1;\n  }\n  const left = Object.fromEntries(emp.map(e => [e.employee_id, Number(e.days_per_week)]));\n  const work = Object.fromEntries(emp.map(e => [e.employee_id, {}]));\n  const order = [...DAYS].sort((a, b) => heads[b] - heads[a] || H[b] - H[a] || DAYS.indexOf(a) - DAYS.indexOf(b));\n  for (const d of order) {\n    const chosen = [];\n    for (let k = 0; k < heads[d]; k++) {\n      const hasLarge = chosen.some(c => c.skills.includes('large dogs'));\n      let pool = emp.filter(e => left[e.employee_id] > 0 && !chosen.includes(e) && e.never_works !== d);\n      if (!pool.length) pool = emp.filter(e => left[e.employee_id] > 0 && !chosen.includes(e));\n      if (!pool.length) break;\n      const key = e => [left[e.employee_id], (!hasLarge && e.skills.includes('large dogs')) ? 1 : 0, -idn(e)];\n      const pick = pool.reduce((m, e) => {\n        const a = key(e), b = key(m);\n        return (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) > 0 ? e : m;\n      });\n      chosen.push(pick);\n      left[pick.employee_id] -= 1;\n    }\n    const each = Math.floor(H[d] / Math.max(chosen.length, 1) * 4 + 0.5) / 4;\n    for (const c of chosen) work[c.employee_id][d] = each;\n  }\n  const openH = {};\n  let rest = floater;\n  for (const d of [...DAYS].sort((a, b) => demand[b] - demand[a] || DAYS.indexOf(a) - DAYS.indexOf(b))) {\n    if (rest <= 0) break;\n    openH[d] = Math.min(8, rest); rest -= openH[d];\n  }\n  const cell = v => v ? v : 'off';\n  for (const e of emp) {\n    const w = work[e.employee_id];\n    out.push({ week_of: weekOf, salon_id: sid, employee_id: e.employee_id, name: e.name, role: e.role, skills: e.skills,\n      ...Object.fromEntries(DAYS.map(d => [d, cell(w[d])])),\n      planned_hours: Math.round(Object.values(w).reduce((a, b) => a + b, 0) * 100) / 100,\n      contract_hours: Number(e.contract_hours), status: 'SUGGESTION - salon manager decides' });\n  }\n  if (Object.keys(openH).length) out.push({ week_of: weekOf, salon_id: sid, employee_id: 'OPEN',\n    name: 'Open shift (floater or extra hours)', role: 'to fill', skills: '',\n    ...Object.fromEntries(DAYS.map(d => [d, cell(openH[d])])), planned_hours: floater, contract_hours: 0,\n    status: 'SUGGESTION - salon manager decides' });\n  lines.push(sid);\n  for (const d of DAYS) {\n    const on = emp.filter(e => d in work[e.employee_id]);\n    const large = on.some(e => e.skills.includes('large dogs'));\n    lines.push(`  ${d}: ${on.map(e => e.name.split(' ')[0]).join(', ')} (${on.length} x ${on.length ? work[on[0].employee_id][d] : 0} h)` +\n      (d in openH ? ` + open shift ${openH[d]} h` : '') + (large ? '' : '  ! no large-dog groomer'));\n  }\n}\nconst email = plan[0].email_body + '\\n\\nROTA BY NAME (suggestion, week of ' + weekOf + ')\\n' + lines.join('\\n');\nreturn out.map(o => ({ json: { ...o, email_body: email } }));\n",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "bbcdfb52-894f-5384-ba14-19bb35889215",
+      "name": "Rota by name (M3)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        1080
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rota"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "fb9c1bcc-ed70-52c7-89e8-3d87dbd00ec5",
+      "name": "Save rota",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1600,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "a07aee9c-da4d-5da2-ad5f-cb8d89c313e2",
+      "name": "Every day 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c7f41c49-e69d-598e-90c1-713995b6c218",
+              "name": "run_date",
+              "value": "={{ $today.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d0f3160f-3e8b-563b-852e-3251ed75db3d",
+      "name": "Settings (daily)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "dogs"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "last_visit",
+              "lookupValue": "={{ DateTime.fromISO($('Settings (daily)').first().json.run_date).minus({ days: 28 }).toISODate() }}"
+            }
+          ]
+        }
+      },
+      "id": "c31499d9-2689-5333-94c4-f392288afb01",
+      "name": "Get dogs due",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        1400
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "free_slots"
+        },
+        "options": {}
+      },
+      "id": "4db343ba-c88d-5709-8efd-3ed0d2de1dae",
+      "name": "Get free slots (daily)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        1400
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "weekday_load"
+        },
+        "options": {}
+      },
+      "id": "e1e5e920-c2e4-539d-a083-6b9944370880",
+      "name": "Get weekday load (daily)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        1400
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// M1 rebooking reminders (daily): four weeks after a dog's last visit, invite the owner to book again.\n// Same rule as scripts/rebooking_reminders.py. Template text, no AI (no cost, nothing invented).\n// Only dogs with reminder consent and no next visit booked. Saved as DRAFTS: the front desk sends them.\nconst SALONS = {\"BER-PB\": \"Fellwerk Prenzlauer Berg\", \"BER-FH\": \"Fellwerk Friedrichshain\", \"BER-KB\": \"Fellwerk Kreuzberg\", \"BER-CH\": \"Fellwerk Charlottenburg\", \"BER-ST\": \"Fellwerk Steglitz\", \"POT-01\": \"Fellwerk Potsdam\", \"HAM-01\": \"Fellwerk Hamburg Eimsbuettel\", \"LEI-01\": \"Fellwerk Leipzig\", \"MUC-01\": \"Fellwerk Muenchen Schwabing\", \"CGN-01\": \"Fellwerk Koeln Ehrenfeld\"};\nconst SIZE = { S: 1, M: 2, L: 3 };\nconst DE_DAY = { Tue: 'Di', Wed: 'Mi', Thu: 'Do', Fri: 'Fr', Sat: 'Sa' };\nconst MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst rows = n => $(n).all().flatMap(i => i.json.rows ?? [i.json]);\nconst today = String($('Settings (daily)').first().json.run_date).slice(0, 10);\nconst dueDay = new Date(Date.parse(today + 'T12:00:00Z') - 28 * 864e5).toISOString().slice(0, 10);\nconst load = {};\nfor (const r of rows('Get weekday load (daily)')) load[`${r.salon_id}|${r.weekday}`] = Number(r.booked_pct);\nconst slots = rows('Get free slots (daily)');\nconst fmt = (s, lang) => {\n  const [, m, d] = s.date.split('-');\n  return lang === 'de' ? `${DE_DAY[s.weekday]} ${d}.${m}. um ${s.start}` : `${s.weekday} ${d} ${MON[Number(m) - 1]} at ${s.start}`;\n};\nconst due = rows('Get dogs due').filter(d => d.last_visit === dueDay && String(d.reminder_consent).toLowerCase() === 'true' && !d.next_booking)\n  .sort((a, b) => a.dog_id.localeCompare(b.dog_id));\nconst seen = {};\nconst out = [];\nfor (const dog of due) {\n  const sid = dog.salon_id;\n  const L = s => load[`${sid}|${s.weekday}`] ?? 100;\n  const fit = slots.filter(s => s.salon_id === sid && s.date > today && SIZE[s.max_dog_size] >= SIZE[dog.dog_size])\n    .sort((a, b) => L(a) - L(b) || a.date.localeCompare(b.date) || a.start.localeCompare(b.start));\n  const i = seen[sid] ?? 0; seen[sid] = i + 1;\n  const picks = [];\n  if (fit.length) {\n    picks.push(fit[i % fit.length]);\n    const fav = fit.filter(s => s.weekday === dog.preferred_weekday && s !== picks[0]);\n    const rest = fit.filter(s => s !== picks[0]);\n    const pool = fav.length ? fav : rest;\n    if (pool.length) picks.push(pool[i % pool.length]);\n  }\n  const lang = dog.language, salon = SALONS[sid], weeks = Number(dog.usual_interval_weeks);\n  let text;\n  if (lang === 'de') {\n    const offer = picks.map((s, k) => `(${k + 1}) ${fmt(s, 'de')}`).join(' oder ');\n    text = `Hallo ${dog.owner_first_name}, vor vier Wochen war ${dog.dog_name} bei uns in ${salon}. ` +\n      `Fuer ${dog.breed} empfehlen wir etwa alle ${weeks} Wochen einen Termin. ` +\n      (picks.length ? `Freie Termine: ${offer}. Antworte einfach mit 1 oder 2, wir bestaetigen dann. ` : 'Schreib uns, wann es dir passt. ') +\n      'Keine Erinnerungen mehr? Antworte STOPP. Dein Fellwerk-Team';\n  } else {\n    const offer = picks.map((s, k) => `(${k + 1}) ${fmt(s, 'en')}`).join(' or ');\n    text = `Hi ${dog.owner_first_name}, ${dog.dog_name} visited us at ${salon} four weeks ago. ` +\n      `For a ${dog.breed} we recommend a groom about every ${weeks} weeks. ` +\n      (picks.length ? `Free slots: ${offer}. Just reply 1 or 2 and we'll confirm. ` : 'Tell us when suits you. ') +\n      'No more reminders? Reply STOP. Your Fellwerk team';\n  }\n  out.push({ created_on: today, dog_id: dog.dog_id, dog_name: dog.dog_name, owner_first_name: dog.owner_first_name,\n    salon_id: sid, last_visit: dog.last_visit, channel: dog.preferred_channel, language: lang,\n    offered_slots: picks.map(s => `${s.salon_id} ${s.date} ${s.start}`).join('; '),\n    reminder_draft: text, status: 'DRAFT - front desk sends' });\n}\nreturn out.map(o => ({ json: o }));\n",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "9962e09e-75a3-51d3-b294-c275ba8b91ec",
+      "name": "Rebooking reminders (M1)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "reminders"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "4fb986f4-980c-5d00-940b-8fd4f0c0b9f7",
+      "name": "Save reminders",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1340,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## M1 Rebooking reminders (daily)\nDogs whose last visit was 4 weeks ago (with consent, nothing booked yet) → reminder draft with 2 free slots on quiet days, in the owner's language → `reminders` tab. **The front desk sends them.**",
+        "height": 160,
+        "width": 560
+      },
+      "id": "640d0600-1e5f-5248-aac8-b25ec80e9ce1",
+      "name": "Note reminders",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        1220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Error paths\nEmpty / too-short message, calendar not reachable, OpenAI failed, or a booking request without salon or dog → row in `error_log` + manager alert. Nothing is lost.",
+        "height": 130,
+        "width": 600
+      },
+      "id": "93658a8d-25f8-5cca-8a45-8aebda3ad781",
+      "name": "Note errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2140,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## M3 Smart staffing (weekly)\nEvery Monday: last 8 weeks of bookings per salon and weekday → same paid hours, moved to the days customers book (e.g. 3 h Tue → Sat) → rota by name (who works which day) → saved to the sheet and emailed to the managers. **Suggestion only: managers build the rota.**",
+        "height": 160,
+        "width": 560
+      },
+      "id": "3323cf58-2279-5acc-84af-6b05b27289e5",
+      "name": "Note staffing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "9b991cf5-53fc-5cef-99b4-c9b7fc4f5665",
+              "leftValue": "={{ String($('Draft ready').item.json.status).startsWith('CONFIRMATION') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b39ef7ac-de65-5c59-923a-a182f0581bac",
+      "name": "Book the slot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Landing page with a picked free slot: one row for the 'bookings' tab (the salon's schedule).\n// The groomer is added next (rota of the week); the slot is then removed from 'free_slots'.\nconst d = $('Draft ready').item.json;\nconst input = $('Prepare message').item.json;\nconst form = input.form || {};\nconst key = String(d.proposed_slots).split('; ')[0];\nconst [salon_id, date, start] = key.split(' ');\nconst slot = $('Get free slots').all().flatMap(i => i.json.rows ?? [i.json])\n  .find(s => s.salon_id === salon_id && s.date === date && s.start === start) || {};\nreturn { json: {\n  salon_id, date, weekday: input.slot_weekday[key] || slot.weekday || '', start,\n  dog_name: form.dog_name || d.dog_name, breed: form.breed || d.breed, dog_size: form.dog_size || d.dog_size,\n  service: form.service || '', customer: input.customer_name, contact: d.contact,\n  status: 'BOOKED - confirmation draft in the drafts tab', booked_at: d.received_at, message_id: d.message_id,\n  data_label: 'landing page booking', free_slot_row: slot.row_number ?? '',\n}};",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "26529028-206b-5e05-9dc8-868639e09504",
+      "name": "Booking row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rota"
+        },
+        "options": {}
+      },
+      "id": "6150a599-39cb-5dd9-bead-0ba92345f721",
+      "name": "Get rota",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2600,
+        -300
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "bookings"
+        },
+        "options": {}
+      },
+      "id": "8406da2d-0de1-5cd1-802f-d90e8438d36a",
+      "name": "Get bookings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2820,
+        -300
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pick the groomer for a newly booked slot from the latest rota (the Monday run):\n// works at that salon on that weekday and has no dog at that time yet; a large dog goes to someone\n// with the \"large dogs\" skill if possible; fewest dogs that day first (tie: name).\n// The same function is in n8n/apps_script_sheet_api.gs (scripts/build_n8n_workflow.py checks they match).\nfunction assignGroomer(rotaRows, bookingRows, salon, date, start, weekday, dogSize) {\n  const latest = {};  // the rota tab grows every Monday: keep each groomer's newest row\n  for (const r of rotaRows) {\n    if (r.salon_id === salon && r.employee_id && r.employee_id !== 'OPEN') latest[r.employee_id] = r;\n  }\n  const busyNow = {}, load = {};\n  for (const b of bookingRows) {\n    if (b.salon_id !== salon || b.date !== date || /cancel/i.test(String(b.status))) continue;\n    load[b.groomer_id] = (load[b.groomer_id] || 0) + 1;\n    if (b.start === start) busyNow[b.groomer_id] = true;\n  }\n  let team = Object.values(latest).filter(r => Number(r[weekday]) > 0 && !busyNow[r.employee_id]);\n  if (dogSize === 'L') {\n    const big = team.filter(r => String(r.skills).indexOf('large dogs') >= 0);\n    if (big.length) team = big;\n  }\n  if (!team.length) return { groomer: 'open - manager assigns', groomer_id: '' };\n  team.sort((a, b) => (load[a.employee_id] || 0) - (load[b.employee_id] || 0) || String(a.name).localeCompare(String(b.name)));\n  return { groomer: team[0].name, groomer_id: team[0].employee_id };\n}\n\nconst rows = n => $(n).all().flatMap(i => i.json.rows ?? [i.json]);\nconst b = $('Booking row').item.json;\nconst g = assignGroomer(rows('Get rota'), rows('Get bookings'), b.salon_id, b.date, b.start, b.weekday, b.dog_size);\nconst { free_slot_row, ...row } = b;  // free_slot_row is used by \"Remove free slot\", not saved\nreturn { json: { booking_id: `${b.salon_id} ${b.date} ${b.start} ${g.groomer_id || 'OPEN'}`, slot: `${b.salon_id} ${b.date} ${b.start}`,\n  ...row, ...g } };",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "bad57ecd-d2eb-58f4-bf80-6aa0d12ee8dd",
+      "name": "Assign groomer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "bookings"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "76dac02f-feae-5779-98a4-c62baed51df9",
+      "name": "Save booking",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3260,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "free_slots"
+        },
+        "toDelete": "rows",
+        "startIndex": "={{ $('Booking row').item.json.free_slot_row }}",
+        "numberToDelete": 1
+      },
+      "id": "2daee15d-990a-5ff2-8990-a49c82b045a5",
+      "name": "Remove free slot",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3260,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "bookings"
+        },
+        "options": {}
+      },
+      "id": "95ed7d1f-1acf-50cb-b105-a442b306bbfb",
+      "name": "Get bookings (cancel)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2400,
+        -40
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// M1 cancellation with a known time: find that booking in the schedule (by slot, then dog name).\nconst d = $('Draft ready').item.json;\nlet hits = $('Get bookings (cancel)').all().flatMap(i => i.json.rows ?? [i.json])\n  .filter(r => r.slot === d.freed_slot && !/cancel/i.test(String(r.status)));\nif (d.dog_name && hits.length > 1) hits = hits.filter(r => String(r.dog_name).toLowerCase() === String(d.dog_name).toLowerCase());\nif (hits.length !== 1) return [];  // not found (or several): the front desk handles it from the drafts tab\nconst b = hits[0];\nreturn [{ json: { booking_id: b.booking_id, status: 'CANCELLED - slot back in free_slots',\n  free_slot: { salon_id: b.salon_id, date: b.date, weekday: b.weekday, start: b.start,\n               max_dog_size: b.dog_size === 'L' ? 'L' : 'M', data_label: 'freed by cancellation' } } }];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "6eef3165-d327-5148-84de-6ce1607fdd64",
+      "name": "Find cancelled booking",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2620,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "bookings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_id": "={{ $json.booking_id }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [
+            "booking_id"
+          ],
+          "schema": [
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "080db721-65ad-534c-ba18-b3d698125b4b",
+      "name": "Mark booking cancelled",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2840,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "free_slots"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "salon_id": "={{ $json.free_slot.salon_id }}",
+            "date": "={{ $json.free_slot.date }}",
+            "weekday": "={{ $json.free_slot.weekday }}",
+            "start": "={{ $json.free_slot.start }}",
+            "max_dog_size": "={{ $json.free_slot.max_dog_size }}",
+            "data_label": "={{ $json.free_slot.data_label }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "salon_id",
+              "displayName": "salon_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "weekday",
+              "displayName": "weekday",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "start",
+              "displayName": "start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "max_dog_size",
+              "displayName": "max_dog_size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "data_label",
+              "displayName": "data_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6334eeba-a26e-5c9f-a75c-35858be4122f",
+      "name": "Put slot back",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2840,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Schedule (bookings tab)\nLanding-page booking with a picked slot → groomer from this week's rota (works that day, free at that time, large-dog skill for size L, fewest dogs first) → row in `bookings` → slot deleted from `free_slots` (gone from the booking page). A cancellation marks the booking CANCELLED and puts the slot back.",
+        "height": 200,
+        "width": 700
+      },
+      "id": "c5492fb5-f135-52aa-9985-64571a1d6212",
+      "name": "Note schedule",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2140,
+        -560
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "0ec30e8e-4382-544c-b471-91fe20dba575",
+      "name": "Load existing bookings (once)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1720
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/nmarseu/capstone-round1/claude/project-thread-39pe9n/data/synthetic/bookings.csv",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "8456274b-c5aa-535c-96b4-9b6d7102c522",
+      "name": "Download bookings.csv",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        1720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One-time set-up: the existing appointments of the demo week (data/synthetic/bookings.csv, synthetic)\n// so the schedule looks like a real salon. Every slot that is still in free_slots is a gap in some groomer's day.\nconst text = String($input.first().json.data ?? '');\nconst parse = line => { const out = []; let cur = '', q = false;\n  for (const ch of line) { if (ch === '\"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; }\n  out.push(cur); return out; };\nconst [head, ...lines] = text.trim().split(/\\r?\\n/);\nconst cols = parse(head);\nreturn lines.map(l => { const v = parse(l); return { json: Object.fromEntries(cols.map((c, i) => [c, v[i] ?? ''])) }; });",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "097145de-9ea7-5620-90fc-63c669fae202",
+      "name": "Parse bookings.csv",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        1720
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1XUuRzXmsikuFYQV5t3tRzbzkUMhbmp9KOR-aAEIAA08/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "bookings"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "dc8809d5-dada-50cf-a426-4a8b3edf10fd",
+      "name": "Save existing bookings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        1720
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set-up, run once: existing appointments\nCopies the synthetic appointments of the demo week (data/synthetic/bookings.csv) into the `bookings` tab, so the schedule looks like a real salon. Booked + free slots = each salon's capacity.",
+        "height": 140,
+        "width": 700
+      },
+      "id": "1a8991a6-4371-57e4-b916-03a827a18517",
+      "name": "Note seed",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        1560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Fellwerk AI operations layer (Round 2)\n**M2 booking assistant:** message → real free slots + one add-on → draft reply → front desk confirms.\n**M3 staffing:** slots ranked quietest weekday first; flexible customers get Tue/Wed before Saturday; requested weekday logged for the staffing forecast.\n**M1 waitlist:** a cancellation frees the slot → offer drafted for the first matching waitlist customer.\n**Schedule:** a slot picked on the landing page is booked at once (groomer from the rota, slot removed from free_slots); a cancellation puts the slot back.\n**Pilot: nothing is sent automatically.** Complaints, health, matted coats, anxious dogs, invented prices/slots and AI errors go to the salon manager.",
+        "height": 300,
+        "width": 640
       },
       "id": "fe09a603-af91-5058-9ebd-9555aca4dfce",
       "name": "Note",
@@ -272,7 +1326,7 @@
       "typeVersion": 1,
       "position": [
         -40,
-        20
+        -40
       ]
     }
   ],
@@ -292,6 +1346,28 @@
       "main": [
         [
           {
+            "node": "Get weekday load",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get weekday load": {
+      "main": [
+        [
+          {
+            "node": "Get waitlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get waitlist": {
+      "main": [
+        [
+          {
             "node": "Prepare message",
             "type": "main",
             "index": 0
@@ -303,14 +1379,14 @@
       "main": [
         [
           {
-            "node": "Empty message?",
+            "node": "Input problem?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Empty message?": {
+    "Input problem?": {
       "main": [
         [
           {
@@ -332,7 +1408,7 @@
       "main": [
         [
           {
-            "node": "Parse + safety checks",
+            "node": "Parse + checks + staffing + waitlist",
             "type": "main",
             "index": 0
           }
@@ -346,11 +1422,11 @@
         ]
       ]
     },
-    "Parse + safety checks": {
+    "Parse + checks + staffing + waitlist": {
       "main": [
         [
           {
-            "node": "Save draft to sheet",
+            "node": "Draft ready",
             "type": "main",
             "index": 0
           }
@@ -358,6 +1434,17 @@
       ]
     },
     "Fallback: manual handling": {
+      "main": [
+        [
+          {
+            "node": "Draft ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft ready": {
       "main": [
         [
           {
@@ -372,7 +1459,200 @@
       "main": [
         [
           {
+            "node": "Book the slot?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slot freed?",
+            "type": "main",
+            "index": 0
+          },
+          {
             "node": "Needs a person?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Error or missing info?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error or missing info?": {
+      "main": [
+        [
+          {
+            "node": "Error log row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Error log row": {
+      "main": [
+        [
+          {
+            "node": "Save to error log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot freed?": {
+      "main": [
+        [
+          {
+            "node": "Waitlist offer row (M1)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get bookings (cancel)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Get bookings (cancel)": {
+      "main": [
+        [
+          {
+            "node": "Find cancelled booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find cancelled booking": {
+      "main": [
+        [
+          {
+            "node": "Mark booking cancelled",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Put slot back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book the slot?": {
+      "main": [
+        [
+          {
+            "node": "Booking row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Booking row": {
+      "main": [
+        [
+          {
+            "node": "Get rota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get rota": {
+      "main": [
+        [
+          {
+            "node": "Get bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get bookings": {
+      "main": [
+        [
+          {
+            "node": "Assign groomer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign groomer": {
+      "main": [
+        [
+          {
+            "node": "Save booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save booking": {
+      "main": [
+        [
+          {
+            "node": "Remove free slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load existing bookings (once)": {
+      "main": [
+        [
+          {
+            "node": "Download bookings.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download bookings.csv": {
+      "main": [
+        [
+          {
+            "node": "Parse bookings.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse bookings.csv": {
+      "main": [
+        [
+          {
+            "node": "Save existing bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waitlist offer row (M1)": {
+      "main": [
+        [
+          {
+            "node": "Save waitlist offer",
             "type": "main",
             "index": 0
           }
@@ -401,11 +1681,143 @@
           }
         ]
       ]
+    },
+    "Every Monday 7:00": {
+      "main": [
+        [
+          {
+            "node": "Get recent demand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recent demand": {
+      "main": [
+        [
+          {
+            "node": "Staffing plan (M3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Staffing plan (M3)": {
+      "main": [
+        [
+          {
+            "node": "Save staffing plan",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get employees",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get employees": {
+      "main": [
+        [
+          {
+            "node": "Rota by name (M3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota by name (M3)": {
+      "main": [
+        [
+          {
+            "node": "Save rota",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email staffing plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day 8:00": {
+      "main": [
+        [
+          {
+            "node": "Settings (daily)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings (daily)": {
+      "main": [
+        [
+          {
+            "node": "Get dogs due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get dogs due": {
+      "main": [
+        [
+          {
+            "node": "Get free slots (daily)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get free slots (daily)": {
+      "main": [
+        [
+          {
+            "node": "Get weekday load (daily)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get weekday load (daily)": {
+      "main": [
+        [
+          {
+            "node": "Rebooking reminders (M1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rebooking reminders (M1)": {
+      "main": [
+        [
+          {
+            "node": "Save reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
   },
   "pinData": {},
   "tags": []

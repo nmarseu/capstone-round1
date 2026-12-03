@@ -93,4 +93,4 @@ No real customer or company data is used (course rule). Synthetic data is genera
 - Several behaviour figures come from **salon-software vendors** (Zenoti, Fresha, SimplyBook.me) and from hair/beauty, not dog grooming. They show direction, not exact size.
 - No public German dataset of grooming appointments exists, hence the synthetic data.
 - The no-show model is trained on synthetic data; its quality (AUC 0.62) says the method works, not what it will achieve on real data.
-- Next step for the real business: 10-minute calls with 3–5 Berlin salon owners to check message volume, no-show rate and weekday load.
+- Next step for the real business: 10-minute calls with 3–5 Berlin salon owners to check message volume, no-show rate, weekday load and **which booking tool they use and whether it can export free slots**. Questions and answer sheet: [`salon_owner_calls.md`](salon_owner_calls.md).

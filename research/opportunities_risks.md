@@ -25,6 +25,9 @@ How an AI operations layer can help Fellwerk, and where it could hurt. Rule behi
 | **Business** | Costs creep with volume | AI calls ≈ €0.0003 per message; monthly budget alert in OpenAI and LangSmith |
 | **People** | Groomers fear being replaced | Message: "AI takes the phone and the planning chaos, not the scissors" |
 
+## Beyond grooming
+The same layer fits other businesses that sell time slots with scarce skilled staff: **barber shops and hair or beauty salons, massage and wellness studios, physiotherapy practices, car or bike workshops, tattoo studios**. They share the same three leaks (no-shows, slow replies, staff hours in the wrong place). Mostly the data changes (services, prices, skills, escalation rules); health-related businesses need stricter GDPR handling (Art. 9). Not counted in Fellwerk's business case. Details: [`use_case_definition.md`](../use_case_definition.md#8-beyond-grooming-the-same-layer-for-other-appointment-businesses).
+
 ## What we avoid on purpose
 - **No deposits, blacklists or higher prices** based on the no-show score.
 - **No dynamic pricing** by AI.

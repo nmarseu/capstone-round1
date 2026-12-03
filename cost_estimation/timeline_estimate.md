@@ -4,7 +4,7 @@
 
 | Phase | When | Duration | What happens | Exit criteria (go / no-go) |
 |---|---|---|---|---|
-| **0. Prepare** | Jan 2027 | 2 weeks | DPA with OpenAI (EU region if available), short DPIA, WhatsApp Business API, connect the booking calendar, collect 200 anonymised real messages as test set | DPA signed, calendar readable, test set ready |
+| **0. Prepare** | Jan 2027 | 2 weeks | [Salon-owner calls](../research/salon_owner_calls.md) (booking tool + slot export, real no-show and weekday numbers); DPA with OpenAI (EU region if available), short DPIA, WhatsApp Business API, connect the booking calendar, collect 200 anonymised real messages as test set | DPA signed, calendar readable, test set ready |
 | **1. Prototype M2** | Feb 2027 | 2 weeks | Turn the Round 1 POC into the real flow on WhatsApp + web + email; LangSmith test on 200 messages | ≥ 85% correct category, **0 invented prices or slots**, answer in < 10 s |
 | **2. Pilot M2** | Mar – Apr 2027 | 8 weeks | 2 salons (Prenzlauer Berg = busiest, Leipzig = smallest). AI proposes, front desk confirms every booking. Weekly spot check of 20 conversations | ≥ 80% of drafts sent with small or no edits; median reply < 5 min (24/7); ≥ 70% of staff use it daily; no serious error |
 | **3. Build + pilot M1** | Apr – Jun 2027 | 10 weeks | Retrain no-show model on real bookings; smart reminders, waitlist offers and win-back in the 2 pilot salons | Lost slots < 9% in pilot salons; complaint rate about messages < 1% |
@@ -24,6 +24,6 @@
 | Risk | Effect | Plan B |
 |---|---|---|
 | WhatsApp Business API approval is slow | M2 pilot starts late | Start with web form + email + Instagram |
-| Booking tool has no usable API | No live slots | Nightly export of free slots to a sheet (as in the POC) |
+| Booking tool has no usable API | No live slots | Nightly export of free slots to a sheet (as in the POC). **Checked early:** questions 1–2 of the [salon-owner calls](../research/salon_owner_calls.md) ask which booking tool owners use and whether it can export free slots |
 | Staff don't trust the drafts | Low usage | Show LangSmith traces and the checks; let staff shape the prompt rules |
 | Peak season (May–June) | Little time for training | Train wave 1 in April; keep waves short |

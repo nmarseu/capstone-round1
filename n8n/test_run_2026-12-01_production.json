@@ -1,0 +1,41 @@
+{
+  "workflow": "n8n/workflow_appsscript.json (production: Google Sheet + Gmail via Apps Script)",
+  "server": "Ironhack bootcamp n8n, test mode (Execute workflow + POST to /webhook-test/fellwerk-enquiry-gs)",
+  "date": "2026-12-01",
+  "model": "gpt-4o-mini-2024-07-18",
+  "runs": [
+    {
+      "request": {"message_id": "r2-test-flexible", "channel": "whatsapp",
+                  "message": "Guten Morgen, Bella (Shih Tzu) braucht mal wieder einen Schnitt, gerne Potsdam, egal welcher Tag nächste Woche."},
+      "http_status": 200, "seconds": 14.5,
+      "response": {"category": "booking_request", "salon_id": "POT-01", "requested_day": "flexible",
+                   "proposed_slots": "POT-01 2026-12-02 10:30; POT-01 2026-12-01 13:30; POT-01 2026-12-01 15:00",
+                   "upsell": "Eine Nagelpflege könnte auch sinnvoll sein.", "freed_slot": "", "needs_human": false, "check_notes": "",
+                   "status": "DRAFT - staff must review before sending",
+                   "draft_reply": "Guten Morgen! Wir haben einige Termine für Bella. Sag uns kurz, welcher Termin passt, wir bestaetigen ihn dann. Ihr Fellwerk-Team"},
+      "google_sheet": "row appended to 'drafts' (tokens 1706 in / 187 out)",
+      "shows": "M3: flexible customer gets Potsdam's quietest days (Wed 64%, Tue 65% booked) first, no Saturday (83%)"
+    },
+    {
+      "request": {"message_id": "r2-test-cancel", "channel": "whatsapp", "salon_id": "BER-PB",
+                  "message": "Hi! Need to cancel tomorrow's 9am for Coco, sorry"},
+      "http_status": 200, "seconds": 13.8,
+      "response": {"category": "reschedule_cancel", "salon_id": "BER-PB", "freed_slot": "BER-PB 2026-12-01 09:00",
+                   "waitlist_status": "OFFER DRAFT - send after the cancellation is confirmed", "waitlist_id": "W013",
+                   "needs_human": false, "check_notes": "",
+                   "draft_reply": "Thanks, we'll take care of it and get back to you. Your Fellwerk team"},
+      "google_sheet": "row appended to 'drafts' and to 'waitlist_offers': Felix / Luna, \"Hi Felix, a slot just opened up at Fellwerk: Tue 2026-12-01 at 09:00. Would you like it for Luna? Just reply YES and we'll confirm it. Your Fellwerk team\"",
+      "shows": "M1: the cancelled slot goes straight to the waitlist; the reply no longer says 'has been canceled' (Round 1 error)"
+    },
+    {
+      "request": {"message_id": "r2-test-health", "channel": "email",
+                  "message": "Mein Hund hat seit ein paar Tagen rote Stellen am Bauch und kratzt sich viel, könnt ihr da was machen beim Waschen?"},
+      "http_status": 200, "seconds": 14.9,
+      "response": {"category": "breed_coat_question", "needs_human": true, "check_notes": "AI flagged for a person",
+                   "draft_reply": "Danke für Ihre Nachricht. Da Ihr Hund rote Stellen hat, empfehlen wir, vorher einen Tierarzt aufzusuchen. Unsere Groomer nehmen sich extra Zeit für empfindliche Hunde. Wenn Sie Fragen haben, lassen Sie es uns wissen. Ihr Fellwerk-Team"},
+      "google_sheet": "row appended to 'drafts'",
+      "gmail": "alert 'Fellwerk: message needs a person (breed_coat_question, salon unknown)' sent to the salon manager (here: the sheet owner)",
+      "shows": "Vet rule: a vet is mentioned because it is a skin issue; the message goes to a person"
+    }
+  ]
+}

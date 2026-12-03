@@ -1,0 +1,1063 @@
+{
+ "salons": [
+  {
+   "id": "BER-PB",
+   "name": "Fellwerk Prenzlauer Berg",
+   "city": "Berlin",
+   "district": "Pankow"
+  },
+  {
+   "id": "BER-FH",
+   "name": "Fellwerk Friedrichshain",
+   "city": "Berlin",
+   "district": "Friedrichshain-Kreuzberg"
+  },
+  {
+   "id": "BER-KB",
+   "name": "Fellwerk Kreuzberg",
+   "city": "Berlin",
+   "district": "Friedrichshain-Kreuzberg"
+  },
+  {
+   "id": "BER-CH",
+   "name": "Fellwerk Charlottenburg",
+   "city": "Berlin",
+   "district": "Charlottenburg-Wilmersdorf"
+  },
+  {
+   "id": "BER-ST",
+   "name": "Fellwerk Steglitz",
+   "city": "Berlin",
+   "district": "Steglitz-Zehlendorf"
+  },
+  {
+   "id": "POT-01",
+   "name": "Fellwerk Potsdam",
+   "city": "Potsdam",
+   "district": "Babelsberg"
+  },
+  {
+   "id": "HAM-01",
+   "name": "Fellwerk Hamburg Eimsbuettel",
+   "city": "Hamburg",
+   "district": "Eimsbuettel"
+  },
+  {
+   "id": "LEI-01",
+   "name": "Fellwerk Leipzig",
+   "city": "Leipzig",
+   "district": "Suedvorstadt"
+  },
+  {
+   "id": "MUC-01",
+   "name": "Fellwerk Muenchen Schwabing",
+   "city": "Muenchen",
+   "district": "Schwabing"
+  },
+  {
+   "id": "CGN-01",
+   "name": "Fellwerk Koeln Ehrenfeld",
+   "city": "Koeln",
+   "district": "Ehrenfeld"
+  }
+ ],
+ "slots": [
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "10:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "12:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "09:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "16:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "12:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "10:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "09:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "10:30",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "09:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "10:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-01",
+   "weekday": "Tue",
+   "start": "15:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "10:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "12:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "15:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "09:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "10:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "12:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "09:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "16:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "10:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "15:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "15:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "10:30",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "16:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-02",
+   "weekday": "Wed",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "12:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "12:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "15:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "15:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "10:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "09:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "16:30",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "12:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "16:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "13:30",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "15:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "16:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "16:30",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "12:00",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-03",
+   "weekday": "Thu",
+   "start": "16:30",
+   "max_dog_size": "M",
+   "quiet": true
+  },
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "16:30",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "12:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "10:30",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "12:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "10:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "16:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": true
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "15:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "12:00",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "10:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-04",
+   "weekday": "Fri",
+   "start": "16:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "10:30",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-PB",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "16:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "09:00",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-FH",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "12:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-KB",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "16:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-CH",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "12:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "BER-ST",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "15:00",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "POT-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "16:30",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "HAM-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "16:30",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "LEI-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "15:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "MUC-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "13:30",
+   "max_dog_size": "M",
+   "quiet": false
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "09:00",
+   "max_dog_size": "L",
+   "quiet": false
+  },
+  {
+   "salon_id": "CGN-01",
+   "date": "2026-12-05",
+   "weekday": "Sat",
+   "start": "13:30",
+   "max_dog_size": "L",
+   "quiet": false
+  }
+ ],
+ "prices": [
+  {
+   "service": "Full groom (bath + cut)",
+   "dog_size": "S",
+   "price_eur": 65,
+   "duration_min": 90
+  },
+  {
+   "service": "Full groom (bath + cut)",
+   "dog_size": "M",
+   "price_eur": 85,
+   "duration_min": 120
+  },
+  {
+   "service": "Full groom (bath + cut)",
+   "dog_size": "L",
+   "price_eur": 110,
+   "duration_min": 150
+  },
+  {
+   "service": "Bath & brush",
+   "dog_size": "S",
+   "price_eur": 45,
+   "duration_min": 60
+  },
+  {
+   "service": "Bath & brush",
+   "dog_size": "M",
+   "price_eur": 55,
+   "duration_min": 75
+  },
+  {
+   "service": "Bath & brush",
+   "dog_size": "L",
+   "price_eur": 70,
+   "duration_min": 90
+  },
+  {
+   "service": "Hand stripping",
+   "dog_size": "S",
+   "price_eur": 80,
+   "duration_min": 105
+  },
+  {
+   "service": "Hand stripping",
+   "dog_size": "M",
+   "price_eur": 100,
+   "duration_min": 135
+  },
+  {
+   "service": "Hand stripping",
+   "dog_size": "L",
+   "price_eur": 125,
+   "duration_min": 165
+  },
+  {
+   "service": "De-shedding treatment",
+   "dog_size": "S",
+   "price_eur": 50,
+   "duration_min": 60
+  },
+  {
+   "service": "De-shedding treatment",
+   "dog_size": "M",
+   "price_eur": 65,
+   "duration_min": 75
+  },
+  {
+   "service": "De-shedding treatment",
+   "dog_size": "L",
+   "price_eur": 80,
+   "duration_min": 95
+  },
+  {
+   "service": "Puppy intro",
+   "dog_size": "S",
+   "price_eur": 40,
+   "duration_min": 45
+  },
+  {
+   "service": "Puppy intro",
+   "dog_size": "M",
+   "price_eur": 40,
+   "duration_min": 45
+  },
+  {
+   "service": "Puppy intro",
+   "dog_size": "L",
+   "price_eur": 45,
+   "duration_min": 50
+  },
+  {
+   "service": "Nail trim & paws",
+   "dog_size": "S",
+   "price_eur": 15,
+   "duration_min": 15
+  },
+  {
+   "service": "Nail trim & paws",
+   "dog_size": "M",
+   "price_eur": 15,
+   "duration_min": 15
+  },
+  {
+   "service": "Nail trim & paws",
+   "dog_size": "L",
+   "price_eur": 18,
+   "duration_min": 20
+  }
+ ],
+ "breeds": [
+  {
+   "breed": "Mixed breed (small)",
+   "size": "S"
+  },
+  {
+   "breed": "Mixed breed (medium)",
+   "size": "M"
+  },
+  {
+   "breed": "Mixed breed (large)",
+   "size": "L"
+  },
+  {
+   "breed": "Australian Shepherd",
+   "size": "M"
+  },
+  {
+   "breed": "Bernese Mountain Dog",
+   "size": "L"
+  },
+  {
+   "breed": "Border Terrier",
+   "size": "S"
+  },
+  {
+   "breed": "Chihuahua",
+   "size": "S"
+  },
+  {
+   "breed": "Cockapoo / Doodle",
+   "size": "M"
+  },
+  {
+   "breed": "Dachshund (wire-haired)",
+   "size": "S"
+  },
+  {
+   "breed": "French Bulldog",
+   "size": "S"
+  },
+  {
+   "breed": "Golden Retriever",
+   "size": "L"
+  },
+  {
+   "breed": "Goldendoodle",
+   "size": "L"
+  },
+  {
+   "breed": "Havanese",
+   "size": "S"
+  },
+  {
+   "breed": "Jack Russell Terrier",
+   "size": "S"
+  },
+  {
+   "breed": "Labrador Retriever",
+   "size": "L"
+  },
+  {
+   "breed": "Maltese",
+   "size": "S"
+  },
+  {
+   "breed": "Miniature Poodle",
+   "size": "S"
+  },
+  {
+   "breed": "Samoyed",
+   "size": "L"
+  },
+  {
+   "breed": "Schnauzer (miniature)",
+   "size": "S"
+  },
+  {
+   "breed": "Shih Tzu",
+   "size": "S"
+  },
+  {
+   "breed": "Yorkshire Terrier",
+   "size": "S"
+  }
+ ],
+ "label": "Synthetic demo data (Fellwerk is a capstone case study)"
+}

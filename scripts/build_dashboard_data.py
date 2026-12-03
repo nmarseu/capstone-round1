@@ -1,8 +1,11 @@
 """Aggregate the synthetic + real data into dashboard/dashboard_data.csv (long format).
 
 One row = one number / one bar on the Tableau dashboard. Columns:
-chart, item, sort_order, value, unit, data_label, source
-Run scripts/no_show_model.py first (it writes the risk scores used in chart 2).
+chart, item, sort_order, value, unit, label, series, data_label, source
+`label` is the ready-to-read text on each bar ("6.2%", "EUR 58k"), so Tableau shows exactly that.
+`series` is the second dimension of the two grid charts (10-11: weekday columns); empty elsewhere.
+Run scripts/no_show_model.py first (it writes the risk scores used in chart 2) and
+langsmith/run_langsmith_eval.py (it writes the POC results used in charts 7-8).
 """
 from pathlib import Path
 
@@ -19,9 +22,9 @@ END = pd.Timestamp("2026-11-28")
 rows = []
 
 
-def add(chart, item, order, value, unit, label="synthetic", source=SYN):
+def add(chart, item, order, value, unit, label="synthetic", source=SYN, series=""):
     rows.append(dict(chart=chart, item=item, sort_order=order, value=float(value),
-                     unit=unit, data_label=label, source=source))
+                     unit=unit, series=series, data_label=label, source=source))
 
 
 lost = a.status.isin(["no_show", "late_cancel"])
@@ -73,9 +76,89 @@ for i, (k, v) in enumerate(m.channel.value_counts().items(), 1):
 # 6 real context: registered dogs in Berlin
 for _, r in dogs.iterrows():
     add("berlin_dogs", str(r.year), int(r.year), r.registered_dogs_berlin, "dogs", "real", r.source)
+# 7-8 POC results: the booking assistant test (LangSmith, rule-based checks, no AI grading AI)
+POC_SRC = "LangSmith test, langsmith/results_round2.csv (30 hand-labelled synthetic messages)"
+res_file = ROOT / "langsmith/results_round2.csv"
+if res_file.exists():
+    r = pd.read_csv(res_file)
+    checks = [  # plain-English name, LangSmith feedback column
+        ("No invented prices", "no_price_invented"),
+        ("Only real free slots", "slots_real"),
+        ("Never says booked/cancelled", "no_false_confirmation"),
+        ("Vet only for health issues", "vet_only_for_health"),
+        ("Cancellation frees slot (M1)", "cancel_frees_slot"),
+        ("Flexible customer: quiet day first (M3)", "flexible_quiet_day_first"),
+        ("Correct category", "category_correct"),
+        ("Slot offered when asked", "slots_offered"),
+    ]
+    for i, (name, col) in enumerate(checks, 1):
+        v = pd.to_numeric(r.get(f"feedback.{col}"), errors="coerce").dropna()
+        if len(v):
+            add("poc_checks", f"{name} (n={len(v)})", i, 100 * v.mean(), "% of test messages passed",
+                "synthetic test + model output", POC_SRC)
+    tin, tout = r["outputs.tokens_in"].sum(), r["outputs.tokens_out"].sum()
+    eur = (tin * 0.15 + tout * 0.60) / 1e6 * 0.92  # gpt-4o-mini price, USD->EUR 0.92
+    add("poc_kpi", "AI cost per message", 1, eur / len(r), "EUR", "measured", POC_SRC)
+    add("poc_kpi", "Seconds per message (average)", 2, r.execution_time.mean(), "s", "measured", POC_SRC)
+    add("poc_kpi", "Test messages, hand-labelled", 3, len(r), "messages", "synthetic", POC_SRC)
+
+# 9 M3 staffing suggestion: groomer hours to move per weekday, all salons (scripts/staffing_plan.py)
+plan_file = ROOT / "data/synthetic/staffing_plan.csv"
+if plan_file.exists():
+    sp = pd.read_csv(plan_file)
+    days = {"Tue": "Tuesday", "Wed": "Wednesday", "Thu": "Thursday", "Fri": "Friday", "Sat": "Saturday"}
+    for i, (d, v) in enumerate(sp.groupby("weekday").change_hours.sum().reindex(list(days)).items(), 1):
+        add("staffing_moves", days[d], i, v, "groomer hours per week", "synthetic bookings + rule-based suggestion",
+            "scripts/staffing_plan.py (last 8 weeks of bookings, same paid hours)")
+
+# 10 M3 heatmap: how busy each salon is on each weekday, before and with the staffing plan
+# (sort_order = salon x 10 + weekday, so Tableau sorts both the rows and the columns with one field)
+if plan_file.exists():
+    short = salons.set_index("salon_id").salon_name.str.replace("Fellwerk ", "").to_dict()
+    order = {sid: i for i, sid in enumerate(salons.salon_id, 1)}
+    for r in sp.itertuples():
+        o = order[r.salon_id] * 10 + list(days).index(r.weekday) + 1
+        for phase, v in (("Before", r.busy_now_pct), ("With plan", r.busy_after_pct)):
+            add("staffing_heatmap", short[r.salon_id], o, v, phase, "synthetic bookings + rule-based suggestion",
+                "scripts/staffing_plan.py (busy % = booked hours / groomer hours on that day)", series=r.weekday)
+
+# 11 M3 rota by name for one salon (scripts/staffing_plan.py -> data/synthetic/rota.csv)
+rota_file = ROOT / "data/synthetic/rota.csv"
+ROTA_SALON = "BER-PB"
+if rota_file.exists():
+    ro = pd.read_csv(rota_file)
+    ro = ro[ro.salon_id == ROTA_SALON].reset_index(drop=True)
+    for i, r in ro.iterrows():
+        who = "Open shift (floater)" if r.employee_id == "OPEN" else f"{r['name']}, {int(r.contract_hours / 7.5)} days"
+        for j, d in enumerate(days, 1):
+            if r[d] > 0:
+                add("rota", who, (i + 1) * 10 + j, r[d], "hours", "synthetic employees + rule-based rota",
+                    "scripts/staffing_plan.py -> data/synthetic/rota.csv", series=d)
 
 out = pd.DataFrame(rows)
-out["value"] = [round(v, 1) if u.startswith("%") else round(v) for v, u in zip(out.value, out.unit)]
+out["value"] = [v if c in ("poc_kpi", "rota") else round(v, 1) if u.startswith("%") else round(v)
+                for v, u, c in zip(out.value, out.unit, out.chart)]
+
+
+def label(v, unit, chart):
+    if chart == "poc_kpi":
+        return {"EUR": f"EUR {v:.4f}", "s": f"{v:.1f} s", "messages": f"{v:.0f}"}[unit]
+    if unit.startswith("%"):
+        return f"{v:.0f}%" if chart in ("utilisation_by_weekday", "poc_checks") else f"{v:.1f}%"
+    if unit == "EUR":
+        return f"EUR {v / 1000:.0f}k"
+    if chart == "staffing_heatmap":
+        return f"{v:.0f}%"
+    if chart == "rota":
+        return f"{v:g} h"
+    if chart == "staffing_moves":
+        return f"{v:+.0f} h"
+    if chart == "berlin_dogs":
+        return f"{v / 1000:.0f}k"
+    return f"{v:,.0f}"
+
+
+out.insert(5, "label", [label(v, u, c) for v, u, c in zip(out.value, out.unit, out.chart)])
 out.to_csv(ROOT / "dashboard/dashboard_data.csv", index=False)
 
 # extra numbers used in the docs

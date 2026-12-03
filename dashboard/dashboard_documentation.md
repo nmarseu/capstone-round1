@@ -30,8 +30,15 @@ The workbook reads one tidy table, `dashboard/dashboard_data.csv` (built by `scr
 | 4 + KPI | **Messages by hour** (22% when salons are closed) | Customers want to book at 8:00 and 20:00; nobody answers. | M2 |
 | 5 | **Messages by channel** (WhatsApp and phone lead) | The booking assistant must live on WhatsApp first, then Instagram, web and email. | M2 |
 | 6 | **Registered dogs in Berlin** (111k → 131k, real) | Demand is growing; the problem is capacity, not customers. | context |
+| 7 | **POC checks passed** (30 test messages): 100% no invented prices, 100% real slots, 100% vet only for health, 100% flexible customer gets a quiet day first, 93% correct category | The fix works and is checked by rules, not by another AI. | M2 (+ M1, M3) |
+| 9 | **Staffing plan** (M3, last 8 weeks of bookings): all salons −24 h Wed, −13 h Tue, −4 h Thu, +9 h Fri, +32 h Sat per week, same paid hours | We can serve more Saturday customers without hiring, by moving hours we already pay. | M3 |
+| 8 | **POC cost and speed:** €0.0003 and 2.7 s per message | Running the assistant costs almost nothing; people's time is the cost. | M2 |
+| 10 | **Heatmap: busy % per salon and weekday, before vs with the plan** (e.g. Prenzlauer Berg Sat 107% → 92%, Wed 80% → 96%; Munich Fri 115% → 87%) | After the move no salon-day is overbooked and the quiet days fill up; Leipzig and Potsdam stay quiet on every day, so they need customers, not shifts. | M3 |
+| 11 | **Rota by name for Prenzlauer Berg** (week of 7 Dec): who works which day and how long; open shift Fri + Sat for a floater | The plan is something a manager can pin on the wall: 5 groomers, nobody on their day off, longer shifts on Fri/Sat. | M3 |
 
 Coral marks the problem, teal marks proof that the fix works.
+
+**Round 2 changes (teacher feedback):** axis titles say what is measured (e.g. "% of groomer time booked") instead of the field names "item" and "value"; every bar label comes from a text column, so the no-show chart shows "6.2%" instead of "6.200"; charts 7–8 show the POC result from the LangSmith test (`langsmith/results_round2.csv`); charts 9–11 show the staffing plan from our own bookings: hours to move, a busy-day heatmap before and after, and the rota by name (`data/synthetic/rota.csv`, fictional employees).
 
 ## Key insight
 **Fellwerk has a capacity problem, not a demand problem.** Empty slots (€260k), unanswered after-hours requests (22% of messages) and groomers rostered on the wrong days (Sat 96% vs Tue 76%) are three leaks of the same scarce resource. One AI operations layer with three small modules (fill every slot, 24/7 booking assistant, smart staffing) plugs them, with people approving every decision.
