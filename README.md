@@ -32,8 +32,22 @@ Full list with reasons: [`feedback/round1_decision.md`](feedback/round1_decision
 - **Dog database + rebooking reminders (M1):** 7,456 dogs; every morning the workflow drafts a reminder for dogs last groomed four weeks ago (with consent, nothing booked), with two quiet-day slots ([`scripts/rebooking_reminders.py`](scripts/rebooking_reminders.py)).
 - **Error paths:** empty or unclear messages, an unreachable calendar, an OpenAI failure or a booking request without salon or dog go to an `error_log` tab and the manager, never lost.
 - **Booking landing page:** [`docs/index.html`](docs/index.html): pick a salon, your dog and a real free slot; the form goes to the same n8n assistant.
+- **Salon schedule:** a slot booked on the landing page goes into a `bookings` tab with the groomer's name (from the week's rota) and disappears from the free slots; a cancellation puts it back. 746 synthetic appointments fill the demo week ([`scripts/build_bookings.py`](scripts/build_bookings.py)).
 - **Dashboard:** readable axis titles, "6.2%" instead of "6.200", two teal panels with the POC result, and three staffing charts: hours to move (9), a busy-day heatmap before vs with the plan (10) and the rota by name (11).
 - **One set of module values** everywhere, and a [salon-owner call script](research/salon_owner_calls.md) that checks the biggest risk first (booking tool without a free-slot export).
+
+## Round 2 deliverables
+| Deliverable | File |
+|---|---|
+| Use case definition | [`use_case_definition.md`](use_case_definition.md) |
+| POC (Round 1 booking assistant, improved) | [`poc_documentation.md`](poc_documentation.md) |
+| MVP: install, run, results | [`mvp_documentation.md`](mvp_documentation.md), workflow [`n8n/workflow_appsscript.json`](n8n/workflow_appsscript.json) |
+| MVP demo recording | [Fellwerk.mov (Google Drive)](https://drive.google.com/file/d/1U2npHeOqZjg_N6twNL_velkv19mAIy0v/view) |
+| ROI and risk assessment | [`roi_risk_assessment.md`](roi_risk_assessment.md) |
+| EU AI Act compliance | [`eu_ai_act_compliance.md`](eu_ai_act_compliance.md) |
+| GDPR documentation | [`gdpr_documentation.md`](gdpr_documentation.md) |
+| Strategic plan | [`strategic_plan.md`](strategic_plan.md) |
+| Final presentation | [`presentation.pdf`](presentation.pdf) |
 
 ## Where to find each part
 | # | Deliverable | File |

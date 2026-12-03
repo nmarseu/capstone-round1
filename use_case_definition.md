@@ -63,7 +63,7 @@ Details: [`mvp_documentation.md`](mvp_documentation.md). Starting point: [`poc_d
 | M3 | Salon-days under 70% busy | 27% | < 15% | as above |
 
 ## 7. Constraints
-- **People decide:** nothing is booked, sent or published automatically in the pilot.
+- **People decide:** nothing the AI writes is sent or published automatically in the pilot. The one automatic step is code, not AI: a slot the customer picks themselves on the booking page is entered in the schedule (and freed again on cancellation).
 - **EU AI Act:** M2 is limited risk (disclosure, Art. 50); everything else minimal; the rota stays out of high-risk by design ([`eu_ai_act_compliance.md`](eu_ai_act_compliance.md)).
 - **GDPR:** only message text goes to the AI; consent for reminders; works council informed before M3 ([`gdpr_documentation.md`](gdpr_documentation.md)).
 - **Budget and team:** one freelancer (≈ 35 days) + the ops lead; no IT department.

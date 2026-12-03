@@ -2,7 +2,9 @@
 
 The MVP is **one n8n workflow** for the whole Fellwerk AI operations layer, with a Google Sheet as calendar and database, Gmail for manager alerts, a booking landing page and a LangSmith test. It grew out of the Round 1 POC ([`poc_documentation.md`](poc_documentation.md)); the use case is in [`use_case_definition.md`](use_case_definition.md).
 
-**Pilot rule built in:** nothing is booked, cancelled, sent or published automatically. Every result is a **draft** or a **suggestion** in the sheet for a person to act on.
+**Pilot rule built in:** nothing is sent or published automatically. Every AI result is a **draft** or a **suggestion** in the sheet for a person to act on. The one automatic step is code, not AI: a slot the customer picks themselves on the booking page goes straight into the `bookings` schedule with a groomer (and back into `free_slots` on cancellation); the confirmation message is still a draft.
+
+**Demo recording (MVP, 2–5 min):** [Fellwerk.mov on Google Drive](https://drive.google.com/file/d/1U2npHeOqZjg_N6twNL_velkv19mAIy0v/view).
 
 ## 1. What it does
 | Trigger | Module | Result |
@@ -135,6 +137,8 @@ To run on schedule, *activate* the workflow (on a server where production trigge
 | Weekly branch | 50 `staffing_plan` rows and 41 `rota` rows, **identical** to `scripts/staffing_plan.py` (e.g. Prenzlauer Berg 5 h Wed → Sat) |
 | Daily branch | 36 reminder drafts, **identical** to `scripts/rebooking_reminders.py 2026-12-01` |
 | LangSmith (Python twin, 30 messages) | Category **93%**, invented prices/slots **0**, vet rule 100%, quiet-day-first 100%, ≈ $0.0003 per message ([details](langsmith/README.md#round-2-results)) |
+
+| Schedule (3 Dec) | **Load existing bookings (once)** wrote 746 appointments to `bookings`; a landing-page booking (BER-PB, Sat 5 Dec 16:30, size S) got groomer Ali Braun from the rota and its slot left `free_slots` |
 
 Run record: [`n8n/test_run_2026-12-01_production.json`](n8n/test_run_2026-12-01_production.json).
 
