@@ -9,7 +9,7 @@
 |---|---|---|---|---|---|
 | D1 | **Customer messages** | Dog owners | Message text, channel, received time, salon; contact (phone/email) and first name from the landing page | n8n execution, `drafts` tab | M2 |
 | D2 | **AI drafts and checks** | Dog owners | Category, breed, dog size, dog name, proposed slots, draft reply, flags, tokens, model | `drafts` tab | M2 |
-| D3 | **Booking history** | Dog owners | Customer id, salon, date, service, status (completed / no-show / cancelled), channel, reminder sent | booking tool → sheet export | M1, M3 |
+| D3 | **Booking history** | Dog owners | Customer id, salon, date, service, status (completed / no-show / cancelled), channel, reminder sent | booking tool → sheet export; the demo week's schedule (dog, breed, service, owner first name, contact, assigned groomer) in the `bookings` tab | M1, M3 |
 | D4 | **Dog database** | Dog owners | Dog name, owner first name, language, breed, size, coat, salon, first/last visit, visits, last service, usual interval, favourite weekday, preferred channel, **reminder consent**, next booking | `dogs` tab | M1 |
 | D5 | **Waitlist and offers** | Dog owners | Name, dog, salon, preferred days, language, date added; drafted offer | `waitlist`, `waitlist_offers` tabs | M1 |
 | D6 | **Rebooking reminders** | Dog owners | Dog, owner, offered slots, reminder text, channel, status | `reminders` tab | M1 |
@@ -70,7 +70,7 @@ The pilot needs a weekly n8n clean-up job for the 90-day rule (not in the MVP ye
 | Right | How |
 |---|---|
 | Information (Art. 13) | The landing page already says that an AI assistant prepares the reply and a person checks it. Still to add: a privacy notice on the landing page, link in the WhatsApp greeting and email footer: what we collect, AI provider, retention, rights, DPO contact |
-| Access, rectification, erasure (Art. 15–17) | Front desk finds the customer by contact in the sheet / booking tool; deletion removes rows in `drafts`, `dogs`, `waitlist`, `reminders` |
+| Access, rectification, erasure (Art. 15–17) | Front desk finds the customer by contact in the sheet / booking tool; deletion removes rows in `drafts`, `bookings`, `dogs`, `waitlist`, `reminders` |
 | Objection (Art. 21) / withdraw consent (Art. 7(3)) | "STOP" or one tap in any reminder sets `reminder_consent = false` |
 | **Automated decisions (Art. 22)** | **Not triggered:** a person sends every reply and confirms every booking; the score only adds a reminder; managers build the real rota from the suggestion |
 

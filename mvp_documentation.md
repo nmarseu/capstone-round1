@@ -10,30 +10,34 @@ The MVP is **one n8n workflow** for the whole Fellwerk AI operations layer, with
 | **New message (webhook)**: WhatsApp / Instagram / email / landing page | **M2** booking assistant | Category, dog, salon, up to 3 **real** free slots, one fitting add-on and a draft reply in German or English → `drafts` tab. Rule checks on every price and slot; anything flagged → Gmail alert to the manager |
 | same | **M3** quiet days | A flexible customer ("egal welcher Tag") gets Tue/Wed first, Saturday last; the requested weekday is logged as a demand signal |
 | same | **M1** waitlist | "Cancel tomorrow's 9am" frees the slot and drafts an offer for the first matching waitlist customer → `waitlist_offers` tab |
+| same | **Schedule** | A slot picked on the landing page is **booked at once**: groomer from this week's rota (works that day, free at that time, large-dog skill for size L, fewest dogs first) → row in `bookings`, slot **deleted from `free_slots`** (gone from the booking page). A cancellation sets the booking to CANCELLED and puts the slot back |
 | same | Error paths | Empty or one-word message, calendar unreachable, OpenAI failure, booking request without salon or dog → `error_log` tab; the message is never lost |
 | **Every Monday 7:00** | **M3** staffing | Last 8 weeks of bookings → same paid hours moved to the busy days → `staffing_plan` tab; **rota by name** from the `employees` tab → `rota` tab; plan + rota emailed to managers |
 | **Every day 8:00** | **M1** rebooking reminders | Dogs whose last visit was 4 weeks ago, with consent and no next booking → reminder draft with two fitting slots → `reminders` tab |
+| **Load existing bookings (once)** | Set-up | Copies the 746 synthetic appointments of 1–5 Dec (`data/synthetic/bookings.csv`) into `bookings`, so the schedule looks like a real salon. Every slot still in `free_slots` is a gap in one groomer's day |
 
 ```
 Landing page / WhatsApp / email ──POST──► n8n webhook ─► read free_slots, weekday_load, waitlist ─► Prepare (salon, slots quietest first)
                                                          ├─ input problem ─► Fallback ─► drafts + error_log + alert
                                                          └─ OpenAI gpt-4o-mini (JSON) ─► Parse + rule checks + M3 + M1 ─► drafts
-                                                                                                     ├─ freed slot ─► waitlist_offers
+                                                                                                     ├─ picked slot ─► book: groomer from rota ─► bookings, slot removed from free_slots
+                                                                                                     ├─ freed slot ─► waitlist_offers + booking CANCELLED, slot back in free_slots
                                                                                                      ├─ missing info ─► error_log
                                                                                                      └─ needs a person ─► Gmail alert
 Every Monday 7:00 ─► recent_demand + employees ─► staffing plan + rota ─► staffing_plan, rota + email
 Every day 8:00    ─► dogs (last visit = today − 28 d) + free_slots ─► reminder drafts ─► reminders
+Load existing bookings (once) ─► data/synthetic/bookings.csv ─► bookings
 ```
 Node-by-node description: [`n8n/workflow_documentation.md`](n8n/workflow_documentation.md).
 
 ## 2. Files
 | File | What |
 |---|---|
-| [`n8n/workflow_appsscript.json`](n8n/workflow_appsscript.json) | **The MVP** for n8n servers without Google sign-in (like the bootcamp server): Sheets and Gmail through an Apps Script web app. 41 nodes |
+| [`n8n/workflow_appsscript.json`](n8n/workflow_appsscript.json) | **The MVP** for n8n servers without Google sign-in (like the bootcamp server): Sheets and Gmail through an Apps Script web app. 50 nodes |
 | [`n8n/workflow.json`](n8n/workflow.json) | Same flow with native Google Sheets + Gmail nodes (for n8n with Google sign-in) |
 | [`n8n/workflow_demo.json`](n8n/workflow_demo.json) | Same flow, needs only an OpenAI key (built-in demo slots, nothing written) |
-| [`n8n/apps_script_sheet_api.gs`](n8n/apps_script_sheet_api.gs) | The Apps Script bridge: read input tabs, append to output tabs, send the alert |
-| [`n8n/code/`](n8n/code/) | Code-node JavaScript for reminders, rota and the error-log row |
+| [`n8n/apps_script_sheet_api.gs`](n8n/apps_script_sheet_api.gs) | The Apps Script bridge: read input tabs, append to output tabs, book / cancel a slot (with a lock), send the alert |
+| [`n8n/code/`](n8n/code/) | Code-node JavaScript for reminders, rota, the error-log row and the groomer choice (`assign_groomer.js`, the same function is in the Apps Script) |
 | [`docs/index.html`](docs/index.html), [`docs/data.json`](docs/data.json) | Booking landing page (GitHub Pages) |
 | [`scripts/build_n8n_workflow.py`](scripts/build_n8n_workflow.py) | Generates all three workflow files from the same prompt and rules as the Python assistant |
 | `data/synthetic/*.csv` | Input data for the sheet tabs (all synthetic) |
@@ -47,7 +51,7 @@ Node-by-node description: [`n8n/workflow_documentation.md`](n8n/workflow_documen
 
 ## 4. Install (≈ 20 minutes)
 ### 4.1 Google Sheet
-Create a Google Sheet with these 12 tabs (names exactly as written).
+Create a Google Sheet with these 13 tabs (names exactly as written).
 
 **Input tabs:** paste the CSV of the same name from `data/synthetic/` (header row included).
 | Tab | Source |
@@ -68,6 +72,7 @@ Create a Google Sheet with these 12 tabs (names exactly as written).
 | `rota` | salon_id, employee_id, name, role, skills, Tue, Wed, Thu, Fri, Sat, planned_hours, contract_hours, data_label |
 | `reminders` | created_on, dog_id, dog_name, owner_first_name, salon_id, last_visit, channel, language, offered_slots, reminder_draft, status |
 | `error_log` | logged_at, message_id, channel, error_type, details, message, contact, what_happens |
+| `bookings` | the schedule; created by the Apps Script on the first run of **Load existing bookings (once)** (columns as in `data/synthetic/bookings.csv`). Sort or filter by `salon_id`, `date`, `start` (*Data → Create a filter view* per salon) |
 
 ### 4.2 Apps Script bridge
 1. In the sheet: *Extensions → Apps Script*, delete the default code, paste [`n8n/apps_script_sheet_api.gs`](n8n/apps_script_sheet_api.gs), *Save*.
@@ -77,7 +82,7 @@ Create a Google Sheet with these 12 tabs (names exactly as written).
 
 ### 4.3 n8n
 1. *Workflows → Import from file* → `n8n/workflow_appsscript.json`.
-2. Paste the web app URL into the three nodes **Settings**, **Settings (weekly)** and **Settings (daily)**.
+2. Paste the web app URL into the four nodes **Settings**, **Settings (weekly)**, **Settings (daily)** and **Settings (set-up)**.
    *Shortcut:* `FELLWERK_SHEET_API_URL=<url> FELLWERK_OUT=<file> python scripts/build_n8n_workflow.py` writes an import file with the URL already in it (keep that file private).
 3. Open **AI booking assistant (OpenAI)** and pick or create the OpenAI credential.
 4. *Save.*
@@ -104,14 +109,19 @@ curl -X POST https://<your-n8n>/webhook-test/fellwerk-enquiry-gs \
 | `{"message":"Hi! Need to cancel tomorrow's 9am for Coco, sorry","channel":"whatsapp","salon_id":"BER-PB"}` | freed slot `BER-PB 2026-12-01 09:00`, row in `waitlist_offers` |
 | "rote Stellen am Bauch und kratzt sich viel" | flagged for a person, vet suggested, **Gmail alert** |
 | `{"message":"hi","channel":"whatsapp"}` | no AI call, status "MANUAL", row in `error_log` (`input_problem`) |
-| Landing page booking with a picked slot | the draft is the booking confirmation for exactly that slot ("you're booked … See you then!"), status "CONFIRMATION DRAFT – book the slot in the calendar, then send" |
+| Landing page booking with a picked slot | slot booked: new row in `bookings` with the groomer's name, the slot is gone from `free_slots` and from the landing page; the draft is the booking confirmation ("you're booked … See you then!"), status "CONFIRMATION DRAFT – slot booked (bookings tab), front desk sends this" |
+| Same slot picked again (two customers at once) | no second booking; `error_log` row `slot_taken` ("front desk offers another time") |
+| Cancellation of a booked slot, e.g. `{"message":"Please cancel Friday 4 Dec 15:00 for <dog>","channel":"whatsapp","salon_id":"BER-PB"}` | booking status "CANCELLED – slot back in free_slots", the slot is free again, waitlist offer drafted |
 
 More messages: `data/synthetic/enquiry_test_set.csv`.
 
-### 5.2 Weekly staffing plan and rota
+### 5.2 Existing appointments (once, before the first booking)
+*Execute workflow* → pick **Load existing bookings (once)**. Result: tab `bookings` with 746 rows (all salons, 1–5 Dec). Run it once: a second run is refused, so real bookings are never overwritten. Rebuild the file with `python scripts/build_bookings.py`.
+
+### 5.3 Weekly staffing plan and rota
 *Execute workflow* → pick **Every Monday 7:00**. Result: 50 rows in `staffing_plan` (10 salons × 5 days), 41 rows in `rota` (38 groomers + open shifts), one email with the plan.
 
-### 5.3 Daily rebooking reminders
+### 5.4 Daily rebooking reminders
 *Execute workflow* → pick **Every day 8:00**. Result: one row per dog due today in `reminders` (36 on 1 Dec 2026), status "DRAFT – front desk sends".
 
 To run on schedule, *activate* the workflow (on a server where production triggers work).
@@ -148,10 +158,13 @@ python scripts/build_n8n_workflow.py               # rebuild the three workflow 
 | No reminders | Date columns in `dogs` must be formatted `yyyy-mm-dd`; check that a dog's `last_visit` is exactly 28 days before the run date |
 | Draft says "MANUAL – no AI draft" | OpenAI key or quota; see the `error_log` row |
 | Landing page says "not sent" | Open it once with `?hook=<webhook URL>` and start *Execute workflow* first |
+| `bookings` tab not created / "unknown action" | The Apps Script is an old version: paste the latest file and deploy a *New version* |
+| Groomer is "open - manager assigns" | Nobody on the rota works that day and is free at that time: run the Monday branch (fills `rota`) or assign by hand |
 
 ## 9. Limits of the MVP
 - Synthetic data only; the calendar is a sheet, not the booking tool.
 - The Apps Script URL and the webhook are open to anyone who has the URL. Production needs authenticated access (see [`gdpr_documentation.md`](gdpr_documentation.md#8-security-art-32)).
 - Test mode handles one message per run on the bootcamp server.
+- The schedule is a sheet tab: a website booking takes the slot at once, other channels are booked by the front desk; real calendar sync comes with the booking tool's API.
 - Replies are drafts; WhatsApp Business API and sending come in the pilot.
 - The landing page already shows the AI disclosure line (AI Act Art. 50) and an un-ticked consent box; the WhatsApp greeting and email footer get the same line in the pilot.

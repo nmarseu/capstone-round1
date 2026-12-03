@@ -268,6 +268,7 @@ $('f').addEventListener('submit', async e => {
         <dt>Status</dt><dd>${esc(d.status)}</dd>
         <dt>Draft reply</dt><dd>${esc(d.draft_reply) || '–'}</dd>
       </dl></details>`);
+    if (chosen !== 'any') data.slots = data.slots.filter(s => s !== chosen);  // booked: the slot is gone
     $('f').reset(); chosen = null; render();
   } catch (err) {
     show(`<h2>Sorry, that didn't go through</h2><p>Please try again in a minute, or message us on WhatsApp.</p>

@@ -114,7 +114,7 @@ if (realSlots.length && !realSlots.some(x => reply.includes(x.split(' ')[2]))) {
   reply = at >= 0 ? reply.slice(0, at) + line + reply.slice(at) : reply + ' ' + line;
 }
 // Landing page: the customer already picked a real free slot and the page already told them we got the request.
-// So the draft is the CONFIRMATION the front desk sends after booking that slot (not another "we'll confirm" message).
+// So the slot is booked right away (branch "Book the slot?") and the draft is the CONFIRMATION the front desk sends.
 const form = input.form || {};
 const picked = String(form.preferred_slot ?? '');
 let confirmation = false;  // true = a booking confirmation the front desk sends after booking the slot
@@ -193,7 +193,7 @@ return [{ json: {
   check_notes: notes.join('; '),
   missing_info: missing.join(', '),
   error_type: missing.length ? 'missing_info' : '',
-  status: confirmation ? 'CONFIRMATION DRAFT - book the slot in the calendar, then send' : 'DRAFT - staff must review before sending',
+  status: confirmation ? 'CONFIRMATION DRAFT - slot booked (bookings tab), front desk sends this' : 'DRAFT - staff must review before sending',
   model: $json.model ?? '',
   tokens_in: $json.usage?.prompt_tokens ?? 0,
   tokens_out: $json.usage?.completion_tokens ?? 0,
@@ -219,6 +219,53 @@ return { json: {
   waitlist_id: d.waitlist_id, customer: d.waitlist_customer, dog: d.waitlist_dog,
   offer_draft: d.waitlist_offer_draft, status: d.waitlist_status,
 }};"""
+
+BOOKING_ROW_JS = """// Landing page with a picked free slot: one row for the 'bookings' tab (the salon's schedule).
+// The groomer is added next (rota of the week); the slot is then removed from 'free_slots'.
+const d = $('Draft ready').item.json;
+const input = $('Prepare message').item.json;
+const form = input.form || {};
+const key = String(d.proposed_slots).split('; ')[0];
+const [salon_id, date, start] = key.split(' ');
+const slot = $('Get free slots').all().flatMap(i => i.json.rows ?? [i.json])
+  .find(s => s.salon_id === salon_id && s.date === date && s.start === start) || {};
+return { json: {
+  salon_id, date, weekday: input.slot_weekday[key] || slot.weekday || '', start,
+  dog_name: form.dog_name || d.dog_name, breed: form.breed || d.breed, dog_size: form.dog_size || d.dog_size,
+  service: form.service || '', customer: input.customer_name, contact: d.contact,
+  status: 'BOOKED - confirmation draft in the drafts tab', booked_at: d.received_at, message_id: d.message_id,
+  data_label: 'landing page booking', free_slot_row: slot.row_number ?? '',
+}};"""
+
+ASSIGN_JS_FN = (ROOT / "n8n/code/assign_groomer.js").read_text(encoding="utf-8")
+ASSIGN_JS = ASSIGN_JS_FN + """
+const rows = n => $(n).all().flatMap(i => i.json.rows ?? [i.json]);
+const b = $('Booking row').item.json;
+const g = assignGroomer(rows('Get rota'), rows('Get bookings'), b.salon_id, b.date, b.start, b.weekday, b.dog_size);
+const { free_slot_row, ...row } = b;  // free_slot_row is used by "Remove free slot", not saved
+return { json: { booking_id: `${b.salon_id} ${b.date} ${b.start} ${g.groomer_id || 'OPEN'}`, slot: `${b.salon_id} ${b.date} ${b.start}`,
+  ...row, ...g } };"""
+
+CANCEL_JS = """// M1 cancellation with a known time: find that booking in the schedule (by slot, then dog name).
+const d = $('Draft ready').item.json;
+let hits = $('Get bookings (cancel)').all().flatMap(i => i.json.rows ?? [i.json])
+  .filter(r => r.slot === d.freed_slot && !/cancel/i.test(String(r.status)));
+if (d.dog_name && hits.length > 1) hits = hits.filter(r => String(r.dog_name).toLowerCase() === String(d.dog_name).toLowerCase());
+if (hits.length !== 1) return [];  // not found (or several): the front desk handles it from the drafts tab
+const b = hits[0];
+return [{ json: { booking_id: b.booking_id, status: 'CANCELLED - slot back in free_slots',
+  free_slot: { salon_id: b.salon_id, date: b.date, weekday: b.weekday, start: b.start,
+               max_dog_size: b.dog_size === 'L' ? 'L' : 'M', data_label: 'freed by cancellation' } } }];"""
+
+SEED_JS = """// One-time set-up: the existing appointments of the demo week (data/synthetic/bookings.csv, synthetic)
+// so the schedule looks like a real salon. Every slot that is still in free_slots is a gap in some groomer's day.
+const text = String($input.first().json.data ?? '');
+const parse = line => { const out = []; let cur = '', q = false;
+  for (const ch of line) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; }
+  out.push(cur); return out; };
+const [head, ...lines] = text.trim().split(/\\r?\\n/);
+const cols = parse(head);
+return lines.map(l => { const v = parse(l); return { json: Object.fromEntries(cols.map((c, i) => [c, v[i] ?? ''])) }; });"""
 
 STAFFING_JS = """// M3 Smart staffing: weekly shift suggestion per salon from our own bookings (same rule as scripts/staffing_plan.py).
 // Keep each salon's paid hours, spread them by demand (whole hours, min 7.5 h, max tables x 10 h a day).
@@ -348,6 +395,22 @@ def append_tab(name, tab, pos):
         "options": {}})
 
 
+def set_tab(name, tab, pos, fields, update_on=None):
+    """Append (or update by one key column) with the columns written out, so helper fields are not saved."""
+    return node(name, "n8n-nodes-base.googleSheets", 4.5, pos, {
+        "operation": "update" if update_on else "append", "documentId": SHEET,
+        "sheetName": {"__rl": True, "mode": "name", "value": tab},
+        "columns": {"mappingMode": "defineBelow", "value": {c: "={{ $json.%s }}" % v for c, v in fields.items()},
+                    "matchingColumns": [update_on] if update_on else [],
+                    "schema": [{"id": c, "displayName": c, "required": False, "defaultMatch": False, "display": True,
+                                "type": "string", "canBeUsedToMatch": True} for c in fields]},
+        "options": {}})
+
+
+BOOKINGS_BRANCH = "claude/project-thread-39pe9n"  # where data/synthetic/bookings.csv is published
+SEED_FILE = BOOKINGS_BRANCH + "/data/synthetic/bookings.csv"
+SEED_URL = "https://raw.githubusercontent.com/nmarseu/capstone-round1/" + SEED_FILE
+
 nodes = [
     node("New message (webhook)", "n8n-nodes-base.webhook", 2, [0, 300],
          {"httpMethod": "POST", "path": "fellwerk-enquiry", "responseMode": "responseNode", "options": {}},
@@ -420,15 +483,47 @@ nodes = [
         "content": "## M3 Smart staffing (weekly)\nEvery Monday: last 8 weeks of bookings per salon and weekday → same paid hours, "
                    "moved to the days customers book (e.g. 3 h Tue → Sat) → rota by name (who works which day) → saved to the sheet and emailed to the managers. "
                    "**Suggestion only: managers build the rota.**", "height": 160, "width": 560}),
+    # --- schedule: a landing-page booking takes the slot; a cancellation gives it back -------------------
+    node("Book the slot?", "n8n-nodes-base.if", 2, [2160, -300],
+         if_true("String($('Draft ready').item.json.status).startsWith('CONFIRMATION')")),
+    node("Booking row", "n8n-nodes-base.code", 2, [2380, -300], {"jsCode": BOOKING_ROW_JS, "mode": "runOnceForEachItem"}),
+    read_tab("Get rota", "rota", [2600, -300]),
+    read_tab("Get bookings", "bookings", [2820, -300]),
+    node("Assign groomer", "n8n-nodes-base.code", 2, [3040, -300], {"jsCode": ASSIGN_JS, "mode": "runOnceForEachItem"}),
+    append_tab("Save booking", "bookings", [3260, -380]),
+    node("Remove free slot", "n8n-nodes-base.googleSheets", 4.5, [3260, -220], {
+        "operation": "delete", "documentId": SHEET, "sheetName": {"__rl": True, "mode": "name", "value": "free_slots"},
+        "toDelete": "rows", "startIndex": "={{ $('Booking row').item.json.free_slot_row }}", "numberToDelete": 1}),
+    read_tab("Get bookings (cancel)", "bookings", [2400, -40]),
+    node("Find cancelled booking", "n8n-nodes-base.code", 2, [2620, -40], {"jsCode": CANCEL_JS, "mode": "runOnceForAllItems"}),
+    set_tab("Mark booking cancelled", "bookings", [2840, -100], {"booking_id": "booking_id", "status": "status"}, update_on="booking_id"),
+    set_tab("Put slot back", "free_slots", [2840, 20], {c: "free_slot." + c for c in
+            ["salon_id", "date", "weekday", "start", "max_dog_size", "data_label"]}),
+    node("Note schedule", "n8n-nodes-base.stickyNote", 1, [2140, -560], {
+        "content": "## Schedule (bookings tab)\nLanding-page booking with a picked slot → groomer from this week's rota "
+                   "(works that day, free at that time, large-dog skill for size L, fewest dogs first) → row in `bookings` "
+                   "→ slot deleted from `free_slots` (gone from the booking page). A cancellation marks the booking "
+                   "CANCELLED and puts the slot back.", "height": 200, "width": 700}),
+    node("Load existing bookings (once)", "n8n-nodes-base.manualTrigger", 1, [0, 1720], {}),
+    node("Download bookings.csv", "n8n-nodes-base.httpRequest", 4.2, [220, 1720], {
+        "url": SEED_URL, "options": {"response": {"response": {"responseFormat": "text"}}, "timeout": 30000}}),
+    node("Parse bookings.csv", "n8n-nodes-base.code", 2, [440, 1720], {"jsCode": SEED_JS, "mode": "runOnceForAllItems"}),
+    append_tab("Save existing bookings", "bookings", [660, 1720]),
+    node("Note seed", "n8n-nodes-base.stickyNote", 1, [-40, 1560], {
+        "content": "## Set-up, run once: existing appointments\nCopies the synthetic appointments of the demo week "
+                   "(data/synthetic/bookings.csv) into the `bookings` tab, so the schedule looks like a real salon. "
+                   "Booked + free slots = each salon's capacity.", "height": 140, "width": 700}),
     node("Note", "n8n-nodes-base.stickyNote", 1, [-40, -40], {
         "content": "## Fellwerk AI operations layer (Round 2)\n"
                    "**M2 booking assistant:** message → real free slots + one add-on → draft reply → front desk confirms.\n"
                    "**M3 staffing:** slots ranked quietest weekday first; flexible customers get Tue/Wed before Saturday; "
                    "requested weekday logged for the staffing forecast.\n"
                    "**M1 waitlist:** a cancellation frees the slot → offer drafted for the first matching waitlist customer.\n"
-                   "**Pilot: nothing is sent, booked or cancelled automatically.** Complaints, health, matted coats, "
+                   "**Schedule:** a slot picked on the landing page is booked at once (groomer from the rota, slot removed from free_slots); "
+                   "a cancellation puts the slot back.\n"
+                   "**Pilot: nothing is sent automatically.** Complaints, health, matted coats, "
                    "anxious dogs, invented prices/slots and AI errors go to the salon manager.",
-        "height": 260, "width": 640}),
+        "height": 300, "width": 640}),
 ]
 
 
@@ -454,10 +549,21 @@ connections = {
     "Parse + checks + staffing + waitlist": {"main": [link(0, "Draft ready")]},
     "Fallback: manual handling": {"main": [link(0, "Draft ready")]},
     "Draft ready": {"main": [link(0, "Save draft to sheet")]},
-    "Save draft to sheet": {"main": [link(0, "Slot freed?", "Needs a person?", "Error or missing info?")]},
+    "Save draft to sheet": {"main": [link(0, "Book the slot?", "Slot freed?", "Needs a person?", "Error or missing info?")]},
     "Error or missing info?": {"main": [link(0, "Error log row"), []]},
     "Error log row": {"main": [link(0, "Save to error log")]},
-    "Slot freed?": {"main": [link(0, "Waitlist offer row (M1)"), []]},
+    "Slot freed?": {"main": [link(0, "Waitlist offer row (M1)", "Get bookings (cancel)"), []]},
+    "Get bookings (cancel)": {"main": [link(0, "Find cancelled booking")]},
+    "Find cancelled booking": {"main": [link(0, "Mark booking cancelled", "Put slot back")]},
+    "Book the slot?": {"main": [link(0, "Booking row"), []]},
+    "Booking row": {"main": [link(0, "Get rota")]},
+    "Get rota": {"main": [link(0, "Get bookings")]},
+    "Get bookings": {"main": [link(0, "Assign groomer")]},
+    "Assign groomer": {"main": [link(0, "Save booking")]},
+    "Save booking": {"main": [link(0, "Remove free slot")]},
+    "Load existing bookings (once)": {"main": [link(0, "Download bookings.csv")]},
+    "Download bookings.csv": {"main": [link(0, "Parse bookings.csv")]},
+    "Parse bookings.csv": {"main": [link(0, "Save existing bookings")]},
     "Waitlist offer row (M1)": {"main": [link(0, "Save waitlist offer")]},
     "Needs a person?": {"main": [link(0, "Alert salon manager (email)", "Reply to caller"), link(0, "Reply to caller")]},
     "Every Monday 7:00": {"main": [link(0, "Get recent demand")]},
@@ -527,6 +633,25 @@ DEMO_CODE = {
                            "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'front-desk queue (demo)' } }));",
     "Save waitlist offer": "// Demo: in workflow.json this row is appended to the 'waitlist_offers' Google Sheet.\n"
                            "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'waitlist offers (demo)' } }));",
+    "Get rota": data_js("Demo = data/synthetic/rota.csv: who works which day (production: the 'rota' tab from the Monday run).",
+                        rows("rota.csv", ["salon_id", "employee_id", "name", "role", "skills", "Tue", "Wed", "Thu", "Fri", "Sat"])),
+    "Get bookings": "// Demo: in workflow.json this reads the 'bookings' tab (the schedule). Here: the demo appointments of that salon and day.\n"
+                    "const b = $('Booking row').first().json;\n"
+                    "const all = " + json.dumps(rows("bookings.csv", ["salon_id", "date", "start", "groomer_id", "slot", "dog_name", "status"])) + ";\n"
+                    "return all.filter(r => r.salon_id === b.salon_id && r.date === b.date).map(r => ({ json: r }));",
+    "Save booking": "// Demo: in workflow.json this row is appended to the 'bookings' tab (the schedule).\n"
+                    "return $input.all().map(i => ({ json: { ...i.json, saved_to: 'bookings (demo)' } }));",
+    "Remove free slot": "// Demo: in workflow.json this deletes the booked row from the 'free_slots' tab.\n"
+                        "return [{ json: { removed_from_free_slots: $('Assign groomer').first().json.slot } }];",
+    "Get bookings (cancel)": data_js("Demo = data/synthetic/bookings.csv (production: the 'bookings' tab).",
+                                     rows("bookings.csv", ["booking_id", "slot", "salon_id", "date", "weekday", "start",
+                                                           "dog_name", "dog_size", "status"])),
+    "Mark booking cancelled": "// Demo: in workflow.json the booking's status becomes CANCELLED in the 'bookings' tab.\n"
+                              "return $input.all().map(i => ({ json: { booking_id: i.json.booking_id, status: i.json.status } }));",
+    "Put slot back": "// Demo: in workflow.json the slot is appended to the 'free_slots' tab again.\n"
+                     "return $input.all().map(i => ({ json: i.json.free_slot }));",
+    "Save existing bookings": "// Demo: in workflow.json these rows are appended to the 'bookings' tab.\n"
+                              "return [{ json: { rows: $input.all().length, saved_to: 'bookings (demo)' } }];",
     "Alert salon manager (email)": "// Demo: in workflow.json this is a Gmail message to the salon manager.\n"
                                    "const d = $('Draft ready').first().json;\n"
                                    "return [{ json: { to: 'salon manager', "
@@ -545,7 +670,7 @@ for n in demo_nodes:
         n["parameters"]["content"] += ("\n\n**Demo version:** calendar, weekday load and waitlist are demo data; drafts, "
                                        "waitlist offers and alerts are shown in the run instead of Google Sheets / Gmail. "
                                        "Only an OpenAI credential is needed.")
-        n["parameters"]["height"] = 340
+        n["parameters"]["height"] = 380
     elif n["type"] == "n8n-nodes-base.webhook":
         n["parameters"]["path"] = "fellwerk-enquiry-demo"
         n["webhookId"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "fellwerk-webhook-demo"))
@@ -607,6 +732,13 @@ AS_NODES = {
     "Email staffing plan": lambda p: {**http_post("Email staffing plan",
         "{ action: 'alert', subject: 'Fellwerk staffing suggestion, week of ' + $json.week_of, body: $json.email_body }",
         p, api=API_W), "executeOnce": True},
+    # schedule: one locked Apps Script call each (no double booking when two customers pick the same slot)
+    "Get rota": lambda p: http_post("Book slot + assign groomer",
+                                    "{ action: 'book', booking: (({ free_slot_row, ...b }) => b)($json) }", p),
+    "Get bookings (cancel)": lambda p: http_post("Cancel booking + free the slot",
+        "{ action: 'cancel', slot: $('Draft ready').item.json.freed_slot, dog_name: $('Draft ready').item.json.dog_name }", p),
+    "Download bookings.csv": lambda p: http_post("Load bookings.csv into the sheet",
+        "{ action: 'import_csv', tab: 'bookings', file: '%s' }" % SEED_FILE, p, api="$('Settings (set-up)').first().json.sheet_api"),
     "Alert salon manager (email)": lambda p: http_post(
         "Alert salon manager (email)",
         "(d => ({ action: 'alert', subject: 'Fellwerk: message needs a person (' + d.category + ', ' + "
@@ -614,14 +746,19 @@ AS_NODES = {
         "d.check_notes + '\\n\\nAI draft (not sent):\\n' + d.draft_reply + '\\n\\nFreed slot: ' + (d.freed_slot || '-') }))"
         "($('Draft ready').item.json)", p),
 }
+AS_DROP = {"Get bookings", "Assign groomer", "Save booking", "Remove free slot",  # done inside the 'book' call
+           "Find cancelled booking", "Mark booking cancelled", "Put slot back",         # done inside the 'cancel' call
+           "Parse bookings.csv", "Save existing bookings"}                               # done inside 'import_csv'
 as_nodes = []
 for n in copy.deepcopy(nodes):
+    if n["name"] in AS_DROP:
+        continue
     if n["name"] in AS_NODES:
         n = AS_NODES[n["name"]](n["position"])
     elif n["name"] == "Note":
         n["parameters"]["content"] += ("\n\n**Google via Apps Script:** for n8n servers without Google sign-in. "
-                                       "Paste the Apps Script web app URL in **Settings**, **Settings (weekly)** and **Settings (daily)** (n8n/apps_script_sheet_api.gs).")
-        n["parameters"]["height"] = 330
+                                       "Paste the Apps Script web app URL in **Settings**, **Settings (weekly)**, **Settings (daily)** and **Settings (set-up)** (n8n/apps_script_sheet_api.gs).")
+        n["parameters"]["height"] = 370
     elif n["type"] == "n8n-nodes-base.webhook":
         n["parameters"]["path"] = "fellwerk-enquiry-gs"
         n["webhookId"] = str(uuid.uuid5(uuid.NAMESPACE_DNS, "fellwerk-webhook-gs"))
@@ -639,6 +776,7 @@ def settings_node(name, pos):
 
 as_nodes.insert(1, settings_node("Settings", [110, 480]))
 as_nodes.insert(2, settings_node("Settings (weekly)", [220, 900]))
+as_nodes.append(settings_node("Settings (set-up)", [220, 1720]))
 for n in as_nodes:  # the daily branch needs the URL too (next to its run date)
     if n["name"] == "Settings (daily)":
         n["parameters"]["assignments"]["assignments"].append(
@@ -648,6 +786,22 @@ as_conn["New message (webhook)"] = {"main": [link(0, "Settings")]}
 as_conn["Settings"] = {"main": [link(0, "Get free slots")]}
 as_conn["Every Monday 7:00"] = {"main": [link(0, "Settings (weekly)")]}
 as_conn["Settings (weekly)"] = {"main": [link(0, "Get recent demand")]}
+for k in AS_DROP | {"Get rota", "Get bookings (cancel)", "Download bookings.csv"}:
+    as_conn.pop(k, None)
+as_conn["Booking row"] = {"main": [link(0, "Book slot + assign groomer")]}
+as_conn["Slot freed?"] = {"main": [link(0, "Waitlist offer row (M1)", "Cancel booking + free the slot"), []]}
+as_conn["Load existing bookings (once)"] = {"main": [link(0, "Settings (set-up)")]}
+as_conn["Settings (set-up)"] = {"main": [link(0, "Load bookings.csv into the sheet")]}
+_names = {n["name"] for n in as_nodes}
+for src, c in as_conn.items():  # every link must point at a node that exists in this variant
+    assert src in _names, src
+    for out in c["main"]:
+        for t in out:
+            assert t["node"] in _names, (src, t["node"])
+# the groomer rule must be the same in n8n and in the Apps Script
+_gs = (ROOT / "n8n/apps_script_sheet_api.gs").read_text(encoding="utf-8")
+_fn = _gs.split("// >>> assign_groomer (same as n8n/code/assign_groomer.js)\n")[1].split("// <<< assign_groomer")[0]
+assert _fn.strip() == ASSIGN_JS_FN.strip(), "assignGroomer differs between n8n/code/assign_groomer.js and the Apps Script"
 wf_as = {"name": NAME + " (Google via Apps Script)", "nodes": as_nodes, "connections": as_conn,
          "active": False, "settings": {"executionOrder": "v1", "timezone": "Europe/Berlin"}, "pinData": {}, "tags": []}
 OUT_AS = Path(os.getenv("FELLWERK_OUT", ROOT / "n8n/workflow_appsscript.json"))

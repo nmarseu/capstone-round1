@@ -62,6 +62,7 @@ Full list with reasons: [`feedback/round1_decision.md`](feedback/round1_decision
 | `data/synthetic/price_list.csv` | Services × dog size: price and duration | **estimate** |
 | `data/synthetic/appointments.csv` | 32,215 appointments (Dec 2025–Nov 2026) | synthetic |
 | `data/synthetic/free_slots.csv` | Free calendar slots 1–5 Dec 2026 (booking assistant demo) | synthetic |
+| `data/synthetic/bookings.csv` | 746 existing appointments 1–5 Dec 2026 by salon, time and groomer (the schedule around the free slots; `scripts/build_bookings.py`) | synthetic |
 | `data/synthetic/weekday_load.csv` | % of groomer time booked per salon and weekday (M3 signal for the assistant) | synthetic (from appointments) |
 | `data/synthetic/waitlist.csv` | 40 customers waiting for an earlier slot (M1) | synthetic |
 | `data/synthetic/recent_demand.csv`, `staffing_plan.csv` | Booked groomer hours per salon and weekday (last 8 weeks) and the suggested shift plan (M3) | synthetic + rule-based |
