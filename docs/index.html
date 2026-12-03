@@ -187,7 +187,8 @@ function render() {
   box.innerHTML = '';
   if (!sid) { box.innerHTML = '<p class="empty">Choose a salon first.</p>'; $('slotinfo').textContent = ''; return; }
   const size = SIZE[$('size').value];
-  const fit = data.slots.filter(s => s.salon_id === sid && SIZE[s.max_dog_size] >= size)
+  const today = new Date().toLocaleDateString('sv-SE');  // yyyy-mm-dd; past days can't be booked
+  const fit = data.slots.filter(s => s.salon_id === sid && SIZE[s.max_dog_size] >= size && s.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
   $('slotinfo').textContent = fit.length ? `${fit.length} free` : '';
   if (chosen && chosen !== 'any' && !fit.includes(chosen)) chosen = null;

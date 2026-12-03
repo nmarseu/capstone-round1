@@ -110,6 +110,7 @@ curl -X POST https://<your-n8n>/webhook-test/fellwerk-enquiry-gs \
 | "rote Stellen am Bauch und kratzt sich viel" | flagged for a person, vet suggested, **Gmail alert** |
 | `{"message":"hi","channel":"whatsapp"}` | no AI call, status "MANUAL", row in `error_log` (`input_problem`) |
 | Landing page booking with a picked slot | slot booked: new row in `bookings` with the groomer's name, the slot is gone from `free_slots` and from the landing page; the draft is the booking confirmation ("you're booked … See you then!"), status "CONFIRMATION DRAFT – slot booked (bookings tab), front desk sends this" |
+| Landing page booking while OpenAI is down | still booked from the form (no AI needed), confirmation draft, `error_log` row `ai_failed` so the key gets fixed |
 | Same slot picked again (two customers at once) | no second booking; `error_log` row `slot_taken` ("front desk offers another time") |
 | Cancellation of a booked slot, e.g. `{"message":"Please cancel Friday 4 Dec 15:00 for <dog>","channel":"whatsapp","salon_id":"BER-PB"}` | booking status "CANCELLED – slot back in free_slots", the slot is free again, waitlist offer drafted |
 

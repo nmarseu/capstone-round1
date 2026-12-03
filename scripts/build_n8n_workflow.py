@@ -31,7 +31,9 @@ const message = String(body.message ?? '').trim();
 const SALON_WORDS = %(salon_words)s;
 const DAYS = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const rows = n => $(n).all().flatMap(i => i.json.rows ?? [i.json]);  // Sheets rows or the Apps Script {rows: [...]}
-const slots = rows('Get free slots');
+const today = new Date().toISOString().slice(0, 10);
+const allSlots = rows('Get free slots');
+const slots = allSlots.filter(s => String(s.date) >= today);  // past days are not bookable
 const load = {};
 for (const r of rows('Get weekday load')) load[`${r.salon_id}|${r.weekday}`] = Number(r.booked_pct);
 // salon: from the customer record (WhatsApp number -> salon) or from words in the message
@@ -44,7 +46,7 @@ if (!salon) {
 const words = message.split(/\\s+/).filter(Boolean);
 const input_problem = message.length === 0 ? 'empty message'
   : (words.length < 2 && message.length < 12) ? 'message too short to understand'
-  : slots.length === 0 ? 'free-slot calendar not reachable' : '';
+  : allSlots.length === 0 ? 'free-slot calendar not reachable' : '';
 const L = s => load[`${salon}|${s.weekday}`] ?? 100;
 const ranked = slots.filter(s => s.salon_id === salon)
   .sort((a, b) => L(a) - L(b) || a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
@@ -201,15 +203,31 @@ return [{ json: {
 
 FALLBACK_JS = """// Error path: OpenAI failed, key missing, or the message can't be handled (empty, too short, no calendar).
 // Never lose the message: it goes to the drafts queue AND the error_log tab, and the manager is alerted.
+// A landing-page booking with a picked free slot needs no AI: it is still booked and confirmed from the form.
+const SALON_NAMES = %(salon_names)s;
 const input = $('Prepare message').item.json;
+const form = input.form || {};
+const picked = String(form.preferred_slot ?? '');
+const web = input.channel === 'landing_page' && picked in (input.slot_weekday || {});
+let reply = '', day = '';
+if (web) {
+  const [, date, time] = picked.split(' ');
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  day = input.slot_weekday[picked];
+  reply = `Hi ${input.customer_name || 'there'}, you're booked: ${form.service || 'a groom'} for ` +
+    `${form.dog_name || 'your dog'} at ${SALON_NAMES[input.salon_hint] || 'Fellwerk'} on ${day} ${Number(date.slice(8))} ` +
+    `${MON[Number(date.slice(5, 7)) - 1]} at ${time}. See you then! If you need to change it, just reply to this message. Your Fellwerk team`;
+}
 return [{ json: {
   message_id: input.message_id, received_at: input.received_at, channel: input.channel,
-  message: input.message, contact: input.contact, category: 'unsorted', breed: '', dog_size: '', dog_name: '', salon_id: input.salon_hint,
-  language: '', requested_day: '', proposed_slots: '', upsell: '', draft_reply: '',
+  message: input.message, contact: input.contact, category: web ? 'booking_request' : 'unsorted',
+  breed: form.breed || '', dog_size: form.dog_size || '', dog_name: form.dog_name || '', salon_id: input.salon_hint,
+  language: web ? 'en' : '', requested_day: day, proposed_slots: web ? picked : '', upsell: '', draft_reply: reply,
   freed_slot: '', waitlist_status: '', waitlist_id: '', waitlist_customer: '', waitlist_dog: '', waitlist_offer_draft: '',
-  needs_human: true, check_notes: input.input_problem || 'AI step failed, handle manually',
+  needs_human: true, check_notes: input.input_problem || (web ? 'AI step failed; booked from the form (no add-on suggested)' : 'AI step failed, handle manually'),
   missing_info: '', error_type: input.input_problem ? 'input_problem' : 'ai_failed',
-  status: 'MANUAL - no AI draft', model: '', tokens_in: 0, tokens_out: 0,
+  status: web ? 'CONFIRMATION DRAFT - slot booked (bookings tab), front desk sends this' : 'MANUAL - no AI draft',
+  model: '', tokens_in: 0, tokens_out: 0,
 }}];"""
 
 OFFER_ROW_JS = """// M1: one row for the 'waitlist_offers' tab. The front desk confirms the cancellation, then sends the offer.
@@ -345,6 +363,7 @@ fmt = {
 }
 PREPARE_JS = PREPARE_JS % fmt
 PARSE_JS = PARSE_JS % fmt
+FALLBACK_JS = FALLBACK_JS % fmt
 
 OPENAI_BODY = (
     "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, "
