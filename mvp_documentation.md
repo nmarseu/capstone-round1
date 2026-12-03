@@ -104,7 +104,7 @@ curl -X POST https://<your-n8n>/webhook-test/fellwerk-enquiry-gs \
 | `{"message":"Hi! Need to cancel tomorrow's 9am for Coco, sorry","channel":"whatsapp","salon_id":"BER-PB"}` | freed slot `BER-PB 2026-12-01 09:00`, row in `waitlist_offers` |
 | "rote Stellen am Bauch und kratzt sich viel" | flagged for a person, vet suggested, **Gmail alert** |
 | `{"message":"hi","channel":"whatsapp"}` | no AI call, status "MANUAL", row in `error_log` (`input_problem`) |
-| Landing page booking with a picked slot | the draft keeps exactly that slot and says it is held until the front desk confirms |
+| Landing page booking with a picked slot | the draft is the booking confirmation for exactly that slot ("you're booked … See you then!"), status "CONFIRMATION DRAFT – book the slot in the calendar, then send" |
 
 More messages: `data/synthetic/enquiry_test_set.csv`.
 

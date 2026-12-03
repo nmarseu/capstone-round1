@@ -113,10 +113,11 @@ if (realSlots.length && !realSlots.some(x => reply.includes(x.split(' ')[2]))) {
   const at = reply.search(/Sag uns kurz|Tell us which|Ihr Fellwerk-Team|Your Fellwerk team/);
   reply = at >= 0 ? reply.slice(0, at) + line + reply.slice(at) : reply + ' ' + line;
 }
-// Landing page: the customer already picked a real free slot. Keep exactly that slot and use a fixed
-// "we are holding it, the front desk confirms" draft, instead of asking them to choose again.
+// Landing page: the customer already picked a real free slot and the page already told them we got the request.
+// So the draft is the CONFIRMATION the front desk sends after booking that slot (not another "we'll confirm" message).
 const form = input.form || {};
 const picked = String(form.preferred_slot ?? '');
+let confirmation = false;  // true = a booking confirmation the front desk sends after booking the slot
 if (input.channel === 'landing_page' && picked && !picked.startsWith('any')) {
   if (picked in input.slot_weekday) {
     const [, date, time] = picked.split(' ');
@@ -126,14 +127,15 @@ if (input.channel === 'landing_page' && picked && !picked.startsWith('any')) {
     out.requested_day = input.slot_weekday[picked];
     out.category = 'booking_request';
     out.language = 'en';
-    reply = `Hi ${input.customer_name || 'there'}, thanks for your request: ${form.service || 'a groom'} for ` +
-      `${form.dog_name || 'your dog'} at ${SALON_NAMES[salon] || 'Fellwerk'} on ${when}. We are holding this slot for you ` +
-      `and our front desk will confirm it by message, usually within 2 hours. Your Fellwerk team`;
+    reply = `Hi ${input.customer_name || 'there'}, you're booked: ${form.service || 'a groom'} for ` +
+      `${form.dog_name || 'your dog'} at ${SALON_NAMES[salon] || 'Fellwerk'} on ${when}. See you then! ` +
+      `If you need to change it, just reply to this message. Your Fellwerk team`;
+    confirmation = true;
   } else {
     notes.push(`picked slot no longer free: ${picked}`);
   }
 }
-if (CONFIRM.test(reply)) notes.push('draft says booked/confirmed/cancelled');
+if (!confirmation && CONFIRM.test(reply)) notes.push('draft says booked/confirmed/cancelled');
 if (NO_SLOTS.test(reply) && input.salon_slot_count > 0) notes.push('draft says no slots, calendar has some');
 if (VET.test(reply) && !HEALTH.test(input.message)) notes.push('vet mentioned without a health reason');
 if (out.needs_human) notes.push('AI flagged for a person');
@@ -191,7 +193,7 @@ return [{ json: {
   check_notes: notes.join('; '),
   missing_info: missing.join(', '),
   error_type: missing.length ? 'missing_info' : '',
-  status: 'DRAFT - staff must review before sending',
+  status: confirmation ? 'CONFIRMATION DRAFT - book the slot in the calendar, then send' : 'DRAFT - staff must review before sending',
   model: $json.model ?? '',
   tokens_in: $json.usage?.prompt_tokens ?? 0,
   tokens_out: $json.usage?.completion_tokens ?? 0,
